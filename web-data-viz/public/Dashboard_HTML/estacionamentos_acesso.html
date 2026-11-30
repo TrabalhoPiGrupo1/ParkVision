@@ -34,7 +34,7 @@
         <p class="data">Data: 29/10/2026</p>
       </div>
 
-      <div class="cards">
+      <div class="cards" id="lista_cards">
 
         <a href="./visao_estrategica.html" class="card-link">
           <div class="card">
@@ -65,9 +65,52 @@
       <a href="tela_cadastro.html" class="btn-adicionar">
         ADICIONAR <i class="fa-solid fa-plus"></i>
       </a>
-
     </main>
   </div>
+
+
+  <script>
+  const idUsuario = sessionStorage.ID_USUARIO;
+
+  if (!idUsuario) {
+    window.location = "../login.html";
+  }
+
+  function listarEstacionamentos() {
+    fetch(`/cadastroEstacionamento/listar/${idUsuario}`)
+      .then(resposta => resposta.json())
+      .then(estacionamentos => {
+
+        estacionamentos.forEach(est => {
+          const posicao = lista_cards.children.length + 1;
+
+          const link = document.createElement("a");
+          link.href = `./visao_estrategica.html?id=${est.id_estacionamento}`;
+          link.className = "card-link";
+
+          const card = document.createElement("div");
+          card.className = "card";
+
+          const numero = document.createElement("span");
+          numero.className = "card-numero";
+          numero.textContent = `Estacionamento n ${String(posicao).padStart(2, "0")}`;
+
+          const titulo = document.createElement("h2");
+          titulo.textContent = est.nome;
+
+          const data = document.createElement("p");
+          data.textContent = `Cadastrado em: ${est.dt_cadastro}`;
+
+          card.append(numero, titulo, data);
+          link.appendChild(card);
+          lista_cards.appendChild(link);
+        });
+      })
+      .catch(erro => console.error("#ERRO:", erro));   // <- essa é a linha
+  }
+
+  listarEstacionamentos();
+</script>
 
 </body>
 
