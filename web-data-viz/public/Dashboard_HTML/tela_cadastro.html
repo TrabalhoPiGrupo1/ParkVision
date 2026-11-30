@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="pt-br">
 
@@ -63,8 +62,8 @@
 
                 <div class="campo">
                     <label for="ipt_cep">CEP:</label>
-                    <input type="text" placeholder="Ex: 06360-181" id="ipt_cep"
-                        maxlength="9" oninput="mascaraCep()" onblur="validarCep()">
+                    <input type="text" placeholder="Ex: 06360-181" id="ipt_cep" maxlength="9" oninput="mascaraCep()"
+                        onblur="validarCep()">
                     <span class="erro" id="msg_cep"></span>
                 </div>
             </div>
@@ -181,12 +180,10 @@
                         msg_sucesso.innerHTML = "Cadastro realizado com sucesso!";
                         msg_sucesso.style.color = "green";
 
-                        ipt_nomeEstacionamento.value = "";
-                        ipt_codigoValidacao.value = "";
-                        ipt_nomeRua.value = "";
-                        ipt_bairro.value = "";
-                        ipt_cep.value = "";
-
+                        setTimeout(() => {
+                            window.location = "estacionamentos_acesso.html";
+                        }, 1500);
+                        
                     } else {
                         msg_sucesso.innerHTML = resultado.erro || "Erro ao realizar cadastro.";
                         msg_sucesso.style.color = "red";
@@ -202,4 +199,5 @@
     </script>
 
 </body>
+
 </html>
