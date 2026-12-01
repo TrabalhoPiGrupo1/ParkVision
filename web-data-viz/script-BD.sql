@@ -1,7 +1,6 @@
 CREATE DATABASE IF NOT EXISTS parkVision;
 USE parkVision;
 
-
 -- 1. Tabela endereco
 CREATE TABLE endereco (
     id_endereco INT PRIMARY KEY AUTO_INCREMENT,
@@ -82,6 +81,13 @@ CREATE TABLE alerta (
     CONSTRAINT fk_alerta_sensor FOREIGN KEY (fk_sensor_medida) REFERENCES sensor_medida(id_sensor_medida)
 );
 
+-- 9. Tabela Leads
+CREATE TABLE leads (
+id_lead INT PRIMARY KEY AUTO_INCREMENT,
+dt_registro DATETIME DEFAULT CURRENT_TIMESTAMP,
+email VARCHAR(255) NOT NULL
+);
+
 
 INSERT INTO endereco (logradouro, bairro, CEP, numero, cidade)
 VALUES ('Rua Teste', 'Centro', '01000000', '100', 'São Paulo');
@@ -122,66 +128,3 @@ ORDER BY v.bloco, v.numero;
 
 SELECT * FROM usuario;
 select * from empresa;
-
--- view KPIs -- 
-
-
--- Tempo médio de permanência (minutos)
-CREATE VIEW vw_tempo_medio_permanencia AS
-SELECT
- AVG(TIMESTAMPDIFF(MINUTE, e.dt_hora_leitura,
-(SELECT MIN(s.dt_hora_leitura) 
-FROM sensor_medida s
-WHERE s.fk_vaga = e.fk_vaga AND s.leitura_sensor = 0
-AND s.dt_hora_leitura > e.dt_hora_leitura))) AS tempo_medio_min
-FROM sensor_medida e
-WHERE e.leitura_sensor = 1;
-
--- 2. Ociosidade média (%)
-CREATE VIEW vw_ociosidade_media AS
-SELECT 
-ROUND(100 * AVG(leitura_sensor = 0), 1) AS ociosidade_media_pct
-FROM sensor_medida;
-
--- 3. Horários de maior ociosidade
-CREATE VIEW vw_horarios_maior_ociosidade AS
-SELECT
-HOUR(dt_hora_leitura) AS hora,
-ROUND(100 * AVG(leitura_sensor = 0), 1) AS ociosidade_pct
-FROM sensor_medida
-GROUP BY HOUR(dt_hora_leitura)
-ORDER BY ociosidade_pct DESC;
-
--- 4. Ocupação atual do estacionamento
-CREATE VIEW vw_ocupacao_atual_estacionamento AS
-SELECT 
-SUM(sm.leitura_sensor) AS ocupadas, 
-COUNT(*) AS total_vagas,
-ROUND(100 * AVG(sm.leitura_sensor), 1) AS ocupacao_pct
-FROM sensor_medida sm
-WHERE sm.id_sensor_medida = (SELECT MAX(id_sensor_medida)
-FROM sensor_medida WHERE fk_vaga = sm.fk_vaga);
-
--- 5. Faturamento de outubro
-CREATE VIEW vw_faturamento_outubro AS
-SELECT 
-SUM(CEIL(TIMESTAMPDIFF(MINUTE, e.dt_hora_leitura,
-(SELECT MIN(s.dt_hora_leitura) 
-FROM sensor_medida s
-WHERE s.fk_vaga = e.fk_vaga AND s.leitura_sensor = 0
-AND s.dt_hora_leitura > e.dt_hora_leitura)) / 60) * est.tarifa) AS faturamento_outubro
-FROM sensor_medida e
-JOIN vaga v ON v.id_vaga = e.fk_vaga
-JOIN estacionamento est ON est.id_estacionamento = v.fk_estacionamento
-WHERE e.leitura_sensor = 1
-AND e.dt_hora_leitura >= '2026-10-01' AND e.dt_hora_leitura < '2026-11-01';
-
--- 6. Alertas
-CREATE VIEW vw_alertas AS
-SELECT
-dt_alerta, descricao
-FROM alerta
-ORDER BY dt_alerta DESC;
-
-UPDATE estacionamento SET status_estacionamento = 'inativo'
-WHERE id_estacionamento = 1;
