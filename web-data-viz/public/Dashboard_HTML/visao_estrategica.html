@@ -59,22 +59,22 @@
       <section class="cards">
         <div class="card">
           <h3>TEMPO MÉDIO DE PERMANÊNCIA</h3>
-          <p1 class="destaque">2 Horas</p1>
+          <p class="destaque">2 Horas</p>
           <p class="pequeno"><b>Gasto médio: <span class="valor">R$30,00</span></b></p>
           <p class="pequeno">Últimos 30 dias</p>
         </div>
 
         <div class="card">
           <h3>OCIOSIDADE MÉDIA</h3>
-          <p1 class="destaque">80%</p1>
-          <p class="pequeno"><b>Média de 80 vagas livres</b></p>
+          <p class="destaque" id="kpi-ociosidade-media">--%</p>
+          <p class="pequeno"><b>Média de <span id="kpi-vagas-livres">--</span> vagas livres</b></p>
           <p class="pequeno">Últimos 30 dias</p>
         </div>
 
         <div class="card">
           <h3>HORÁRIOS DE MAIOR OCIOSIDADE</h3>
-          <p1 class="destaque" id="kpi_horario">--</p1>
-          <p class="pequeno"><b id="kpi_horario_pct">--</b></p>
+          <p class="destaque">08h - 10h</p>
+          <p class="pequeno"><b>75% de ociosidade média.</b></p>
           <p class="pequeno">Últimos 30 dias</p>
         </div>
       </section>
@@ -114,8 +114,10 @@
 
 
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@3.0.1/dist/chartjs-plugin-annotation.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
+  <script
+    src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@3.0.1/dist/chartjs-plugin-annotation.min.js"></script>
+  <script
+    src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
 
     <script>
     function trocarDashboard(destino) {
@@ -142,14 +144,12 @@
       grid: { display: false }
     };
 
-    // id do estacionamento vem da URL (?id=). Os cards antigos não mandam id, então usa 1 como padrão.
-    const idEstacionamento = new URLSearchParams(location.search).get('id') || 1;
-
-    // ===== Evolução histórica de ociosidade (dados vêm da API) =====
-    const nomesSemana = ['Semana atual', '1 semana atrás', '2 semanas atrás', '3 semanas atrás'];
-    const coresSemana = ['#1a73ff', '#66708E', '#f5a623', '#334155'];
-
-    const graficoEvolucao = new Chart(document.getElementById('graficoEvolucao'), {
+    // Inicia todas as requisições dinâmicas ao carregar a página
+    window.onload = function () {
+      atualizarKPI_Ociosidade();
+      obterDadosGraficoOciosidadeHorario();
+    };
+    new Chart(document.getElementById('graficoEvolucao'), {
       type: 'line',
       data: {
         labels: ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'],
@@ -179,56 +179,79 @@
       }
     });
 
-    function carregarEvolucao() {
-      fetch(`/dashboard_estrategica/evolucao-ociosidade/${idEstacionamento}`)
-        .then(resposta => resposta.json())
-        .then(dados => {
-          dados.forEach(d => {
-            const semana = Number(d.semana);
-            const dia = Number(d.dia);
-            if (semana >= 0 && semana <= 3 && dia >= 0 && dia <= 6) {
-              graficoEvolucao.data.datasets[semana].data[dia] = Number(d.ociosidade_pct);
+
+   
+    function obterDadosGraficoOciosidadeHorario() {
+      var idEstacionamento = sessionStorage.ID_ESTACIONAMENTO || 1;
+
+      fetch(`/dash_estrategica/ociosidade-horario/${idEstacionamento}`, { cache: 'no-store' })
+        .then(function (response) {
+          if (response.ok) {
+            if (response.status == 204) {
+              console.log('Nenhum registro encontrado para ociosidade por horário.');
+              plotarGraficoOciosidadeHorario([]);
+              return;
             }
-          });
-          graficoEvolucao.update();
+
+            response.json().then(function (resposta) {
+              console.log(`Dados recebidos Ociosidade Horário: ${JSON.stringify(resposta)}`);
+              plotarGraficoOciosidadeHorario(resposta);
+            });
+          } else {
+            console.error('Nenhum dado encontrado ou erro na API');
+          }
         })
-        .catch(erro => console.error('#ERRO:', erro));
+        .catch(function (error) {
+          console.error(`Erro na obtenção dos dados p/ gráfico Ociosidade Horário: ${error.message}`);
+        });
     }
 
-    carregarEvolucao();
+    function plotarGraficoOciosidadeHorario(resposta) {
+      console.log('iniciando plotagem do gráfico de ociosidade por horário...');
 
-    // ===== Ociosidade por horário (dados vêm da API) =====
-    const graficoOciosidadeHorario = new Chart(document.getElementById('graficoOciosidadeHorario'), {
-      type: 'line',
-      data: {
-        labels: [],
-        datasets: [
-          {
-            label: 'Ociosidade',
-            data: [],
-            borderColor: '#3399ff',
-            backgroundColor: 'rgba(51, 153, 255, 0.15)',
-            fill: true,
-            tension: 0.4,
-            pointRadius: 4,
-            pointBackgroundColor: '#3399ff'
-          },
-        ]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        layout: { padding: { top: 45 } },
-        plugins: {
-          legend: { display: false },
-          datalabels: { display: false },
-          annotation: {
-            clip: false,
-          }
-        },
-        scales: { x: eixoX, y: eixoPercentual }
+      let horarios = [];
+      let ociosidades = [];
+
+      if (resposta.length > 0) {
+        for (let i = 0; i < resposta.length; i++) {
+          var registro = resposta[i];
+          horarios.push(registro.horario);
+          ociosidades.push(registro.percentual_ociosidade);
+        }
       }
-    });
+
+      new Chart(document.getElementById('graficoOciosidadeHorario'), {
+        type: 'line',
+        data: {
+          labels: horarios,
+          datasets: [
+            {
+              label: 'Ociosidade',
+              data: ociosidades,
+              borderColor: '#3399ff',
+              backgroundColor: 'rgba(51, 153, 255, 0.15)',
+              fill: true,
+              tension: 0.4,
+              pointRadius: 4,
+              pointBackgroundColor: '#3399ff'
+            },
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          layout: { padding: { top: 45 } },
+          plugins: {
+            legend: { display: false },
+            datalabels: { display: false },
+            annotation: {
+              clip: false,
+            }
+          },
+          scales: { x: eixoX, y: eixoPercentual }
+        }
+      });
+    }
 
     function carregarOciosidadePorHorario() {
       fetch(`/dashboard_estrategica/ociosidade-horario/${idEstacionamento}`)
@@ -294,6 +317,45 @@
       },
       plugins: [ChartDataLabels]
     });
+
+    // ==========================================
+    // KPIS
+    // ==========================================
+    function atualizarKPI_Ociosidade() {
+      var idEstacionamento = sessionStorage.ID_ESTACIONAMENTO;
+
+      fetch(`/dash_estrategica/ociosidade-media/${idEstacionamento}`, { cache: 'no-store' })
+        .then(function (response) {
+          if (response.ok) {
+            if (response.status == 204) {
+              console.log('Nenhum dado encontrado para a KPI.');
+              return;
+            }
+
+            response.json().then(function (resposta) {
+              console.log(`Dados recebidos KPI Ociosidade: ${JSON.stringify(resposta)}`);
+
+              var percentualOciosidade = resposta.ociosidade_media;
+              var vagasLivres = resposta.vagas_livres;
+
+              if (percentualOciosidade === null || percentualOciosidade === undefined) {
+                percentualOciosidade = 0;
+              }
+              if (vagasLivres === null || vagasLivres === undefined) {
+                vagasLivres = 0;
+              }
+
+              document.getElementById('kpi-ociosidade-media').innerHTML = percentualOciosidade + '%';
+              document.getElementById('kpi-vagas-livres').innerHTML = vagasLivres;
+            });
+          } else {
+            console.error('Erro ao buscar dados da KPI na API.');
+          }
+        })
+        .catch(function (error) {
+          console.error(`Erro na requisição da KPI: ${error.message}`);
+        });
+    }
   </script>
 
 </body>

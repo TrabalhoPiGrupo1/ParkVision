@@ -1,7 +1,6 @@
 CREATE DATABASE IF NOT EXISTS parkVision;
 USE parkVision;
 
-
 -- 1. Tabela endereco
 CREATE TABLE endereco (
     id_endereco INT PRIMARY KEY AUTO_INCREMENT,
@@ -80,6 +79,13 @@ CREATE TABLE alerta (
     descricao VARCHAR(150),
     fk_sensor_medida INT,
     CONSTRAINT fk_alerta_sensor FOREIGN KEY (fk_sensor_medida) REFERENCES sensor_medida(id_sensor_medida)
+);
+
+-- 9. Tabela Leads
+CREATE TABLE leads (
+id_lead INT PRIMARY KEY AUTO_INCREMENT,
+dt_registro DATETIME DEFAULT CURRENT_TIMESTAMP,
+email VARCHAR(255) NOT NULL
 );
 
 
