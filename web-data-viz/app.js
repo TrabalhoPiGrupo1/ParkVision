@@ -24,7 +24,7 @@ var cadastroEmpresaRouter = require("./src/routes/cadastroEmpresa");
 var cadastroEstacionamentoRouter = require("./src/routes/cadastroEstacionamento");
 var dash_operacionalRouter = require("./src/routes/dash_operacional");
 var dash_estrategicaRouter = require("./src/routes/dash_estrategica");
-
+var alertasRouter = require("./src/routes/alertas");
 // ...
 
 app.use(express.json());
@@ -42,7 +42,7 @@ app.use("/cadastroEmpresa", cadastroEmpresaRouter);
 app.use("/cadastroEstacionamento", cadastroEstacionamentoRouter);
 app.use("/dash_operacional", dash_operacionalRouter);
 app.use("/dash_estrategica", dash_estrategicaRouter);
-
+app.use("/alertas", alertasRouter);
 
 
 app.listen(PORTA_APP, function () {
