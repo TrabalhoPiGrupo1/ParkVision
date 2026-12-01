@@ -81,6 +81,13 @@ CREATE TABLE alerta (
     CONSTRAINT fk_alerta_sensor FOREIGN KEY (fk_sensor_medida) REFERENCES sensor_medida(id_sensor_medida)
 );
 
+-- 9. Tabela Leads
+CREATE TABLE leads (
+id_lead INT PRIMARY KEY AUTO_INCREMENT,
+dt_registro DATETIME DEFAULT CURRENT_TIMESTAMP,
+email VARCHAR(255) NOT NULL
+);
+
 
 INSERT INTO endereco (logradouro, bairro, CEP, numero, cidade)
 VALUES ('Rua Teste', 'Centro', '01000000', '100', 'São Paulo');
