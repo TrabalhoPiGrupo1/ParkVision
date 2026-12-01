@@ -40,7 +40,37 @@ function ocupacaoPorHorario(req, res) {
         });
 }
 
+function faturamentoAtual(req, res) {
+    var id = lerId(req, res);
+    if (id === null) return;
+
+    dashboardOperacionalModel.faturamentoAtual(id)
+        .then(function (resultado) {
+            res.status(200).json(resultado[0]);
+        })
+        .catch(function (erro) {
+            console.log("Erro ao buscar faturamento atual: ", erro.sqlMessage || erro);
+            res.status(500).json(erro.sqlMessage || erro);
+        });
+}
+
+function faturamentoUltimos7Dias(req, res) {
+    var id = lerId(req, res);
+    if (id === null) return;
+
+    dashboardOperacionalModel.faturamentoUltimos7Dias(id)
+        .then(function (resultado) {
+            res.status(200).json(resultado);
+        })
+        .catch(function (erro) {
+            console.log("Erro ao buscar faturamento dos últimos 7 dias: ", erro.sqlMessage || erro);
+            res.status(500).json(erro.sqlMessage || erro);
+        });
+}
+
 module.exports = {
     ocupacaoAtual,
-    ocupacaoPorHorario
+    ocupacaoPorHorario,
+    faturamentoAtual,
+    faturamentoUltimos7Dias
 };

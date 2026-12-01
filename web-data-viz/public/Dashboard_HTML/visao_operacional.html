@@ -9,6 +9,7 @@
     <link rel="stylesheet" href="../CSS/visao_operacional.css">
     <link rel="shortcut icon" href="../Assets/Icons/tagFoto.png" type="image/x-icon">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="../js/sessao.js"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"
         integrity="sha512-SnH5WK+bZxgPHs44uWIX+LLJAJ9/2PkPKZ5QiAj6Ta86w+fsb2TkcmfRyVX3pBnMFcV7oQPJkl9QevSCWr3W6A=="
         crossorigin="anonymous" referrerpolicy="no-referrer">
@@ -44,7 +45,7 @@
                     <img src="../Assets/Icons/support-icon.png" alt="Suporte">
                 </a>
 
-                <a href="../index.html" class="btn-sair" title="Sair" aria-label="Sair">
+                <a href="../index.html" class="btn-sair" title="Sair" aria-label="Sair" onclick="limparSessao()">
                     <img src="../Assets/Icons/exit-icon.png" alt="Sair">
                 </a>
             </div>
@@ -62,7 +63,7 @@
 
                     <div class="data-tarifa">
                         <p>Data: <span id="dataCabecalho"></span></p>
-                        <p>Tarifa: <b>R$15,00</b> Hora</p>
+                        <p>Tarifa: <b>R$10,00</b> Hora</p>
                     </div>
                 </div>
             </header>
@@ -78,13 +79,13 @@
                 </div>
 
                 <div class="card">
-                    <h3 class="card-titulo">Resultado do Faturamento (Outubro)
+                    <h3 class="card-titulo">Resultado do Faturamento (<span id="mesFaturamento">--</span>)
                         <img src="../Assets/Icons/edit-icon.png" alt="Editar meta" class="edit-icon"
                             title="Alterar meta" onclick="abrirModalMeta()">
                     </h3>
-                    <p class="card-valor"><span id="faturamentoAtual">R$ 2000,00</span> / <span
+                    <p class="card-valor"><span id="faturamentoAtual">R$--</span> / <span
                             id="metaFaturamento">R$--</span></p>
-                    <span class="card-subtexto" id="faturamentoPercentual">% (Mínimo esperado: %)</span>
+                    <span class="card-subtexto" id="faturamentoPercentual">-- (Mínimo esperado: --)</span>
                 </div>
 
                 <div class="card">
@@ -204,11 +205,11 @@
     <div class="modal-overlay" id="modalMeta">
         <div class="modal">
             <h3 class="modal-titulo">Alterar meta de faturamento</h3>
-            <p class="modal-subtitulo">Informe o novo valor da meta para o mês de Outubro.</p>
+            <p class="modal-subtitulo">Informe o novo valor da meta para o mês de <span id="mesModalMeta">--</span>.</p>
             <label class="modal-label" for="inputMeta">Meta (R$)</label>
-            <input type="number" id="inputMeta" class="modal-input" min="0" step="0.01" placeholder="5000,00">
+            <input type="number" id="inputMeta" class="modal-input" min="0" step="0.01" placeholder="--">
             <label class="modal-label modal-label-espaco" for="inputPercentual">Percentual a atingir (%)</label>
-            <input type="number" id="inputPercentual" class="modal-input" min="0" max="100" step="1" placeholder="70">
+            <input type="number" id="inputPercentual" class="modal-input" min="0" max="100" step="1" placeholder="--">
             <div class="modal-acoes">
                 <button type="button" class="modal-btn cancelar" onclick="fecharModalMeta()">Cancelar</button>
                 <button type="button" class="modal-btn salvar" onclick="salvarMeta()">Salvar</button>
@@ -231,25 +232,73 @@
         if (elData) elData.innerText = hoje;
 
         // ===== KPI de faturamento / meta =====
-        const faturamentoAtual = 2000;
-        let valMetaFaturamento = 5000;
-        let valMinimoEsperado = 70;
+        const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
+            'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+
+        let faturamentoAtual = 0;
+        let valMetaFaturamento = null;
+        let valMinimoEsperado = null;
+
+        const ID_USUARIO = sessionStorage.ID_USUARIO ? sessionStorage.ID_USUARIO : null;
+        const CHAVE_META = ID_USUARIO ? ('parkvision_meta_' + ID_USUARIO + '_' + ID_ESTACIONAMENTO) : null;
 
         function formatarBRL(valor) {
-            return 'R$ ' + valor.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            return 'R$ ' + Number(valor).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
         }
 
         function atualizarKpiMeta(valorMeta, percentualMeta) {
-            const percentual = valorMeta > 0 ? (faturamentoAtual / valorMeta) * 100 : 0;
+            const temMeta = Number.isFinite(valorMeta) && valorMeta > 0;
+            const temPercentual = Number.isFinite(percentualMeta);
+
             document.getElementById('faturamentoAtual').textContent = formatarBRL(faturamentoAtual);
-            document.getElementById('metaFaturamento').textContent = formatarBRL(valorMeta);
+            document.getElementById('metaFaturamento').textContent = temMeta ? formatarBRL(valorMeta) : 'R$--';
+
+            if (!temMeta || !temPercentual) {
+                document.getElementById('faturamentoPercentual').textContent =
+                    '-- (Mínimo esperado: --)';
+                return;
+            }
+
+            const percentual = (faturamentoAtual / valorMeta) * 100;
             document.getElementById('faturamentoPercentual').textContent =
                 percentual.toFixed(0) + '% (Mínimo esperado: ' + percentualMeta + '%)';
         }
 
+        function carregarMetaSalva() {
+            try {
+                if (!CHAVE_META) return; // não carrega se não houver usuário logado
+                const salvo = JSON.parse(sessionStorage.getItem(CHAVE_META) || 'null');
+                if (salvo && Number.isFinite(salvo.meta) && Number.isFinite(salvo.percentual)) {
+                    valMetaFaturamento = salvo.meta;
+                    valMinimoEsperado = salvo.percentual;
+                }
+            } catch (erro) {
+                console.error('Erro ao carregar meta salva:', erro);
+            }
+        }
+
+        function carregarFaturamentoAtual() {
+            fetch(`/dash_operacional/faturamento-atual/${ID_ESTACIONAMENTO}`)
+                .then(resp => {
+                    if (!resp.ok) throw new Error('Status ' + resp.status);
+                    return resp.json();
+                })
+                .then(dados => {
+                    console.log('faturamento-atual:', dados);
+                    faturamentoAtual = Number(dados.faturamento_atual) || 0;
+
+                    const nomeMes = MESES[Number(dados.mes) - 1] || '--';
+                    document.getElementById('mesFaturamento').textContent = nomeMes;
+                    document.getElementById('mesModalMeta').textContent = nomeMes;
+
+                    atualizarKpiMeta(valMetaFaturamento, valMinimoEsperado);
+                })
+                .catch(erro => console.error('Erro ao carregar faturamento atual:', erro));
+        }
+
         function abrirModalMeta() {
-            document.getElementById('inputMeta').value = valMetaFaturamento;
-            document.getElementById('inputPercentual').value = valMinimoEsperado;
+            document.getElementById('inputMeta').value = valMetaFaturamento ?? '';
+            document.getElementById('inputPercentual').value = valMinimoEsperado ?? '';
             document.getElementById('modalMeta').classList.add('aberto');
             document.getElementById('inputMeta').focus();
         }
@@ -268,8 +317,14 @@
                 else inputPercentual.focus();
                 return;
             }
+            if (!CHAVE_META) {
+                alert('Você precisa estar logado para salvar a meta. Faça login e tente novamente.');
+                return;
+            }
+
             valMetaFaturamento = valor;
             valMinimoEsperado = percentual;
+            sessionStorage.setItem(CHAVE_META, JSON.stringify({ meta: valor, percentual: percentual }));
             atualizarKpiMeta(valor, percentual);
             fecharModalMeta();
         }
@@ -282,16 +337,17 @@
             if (e.key === 'Escape') fecharModalMeta();
         });
 
+        carregarMetaSalva();
         atualizarKpiMeta(valMetaFaturamento, valMinimoEsperado);
 
         // ===== KPI: Ocupação atual (donut) =====
         const ctxOcupacao = document.getElementById('grafOcupacao').getContext('2d');
-        const graficoOcupacao = new Chart(ctxOcupacao, {
+        new Chart(ctxOcupacao, {
             type: 'doughnut',
             data: {
                 labels: ['Ocupado', 'Ocioso'],
                 datasets: [{
-                    data: [0, 0],
+                    data: [65, 35],
                     backgroundColor: ['#3399ff', '#1b3a5c'],
                     borderWidth: 0
                 }]
@@ -303,60 +359,25 @@
                     legend: {
                         position: 'right',
                         labels: { boxWidth: 10, font: { family: 'Inter' } }
-                    },
-                    tooltip: {
-                        callbacks: {
-                            label: c => ` ${c.label}: ${c.parsed} vaga(s)`
-                        }
                     }
                 },
                 cutout: '50%'
             }
         });
 
-        function carregarOcupacaoAtual() {
-            fetch(`/dash_operacional/ocupacao-atual/${ID_ESTACIONAMENTO}`)
-                .then(resp => {
-                    if (!resp.ok) throw new Error('Status ' + resp.status);
-                    return resp.json();
-                })
-                .then(dados => {
-                    console.log('ocupacao-atual:', dados);
-                    const ocupadas = Number(dados.vagas_ocupadas) || 0;
-                    const livres = Number(dados.vagas_livres) || 0;
-
-                    if (ocupadas + livres === 0) {
-                        graficoOcupacao.data.labels = ['Sem dados'];
-                        graficoOcupacao.data.datasets[0].data = [1];
-                        graficoOcupacao.data.datasets[0].backgroundColor = ['#cccccc'];
-                    } else {
-                        graficoOcupacao.data.labels = ['Ocupado', 'Ocioso'];
-                        graficoOcupacao.data.datasets[0].data = [ocupadas, livres];
-                        graficoOcupacao.data.datasets[0].backgroundColor = ['#3399ff', '#1b3a5c'];
-                    }
-                    graficoOcupacao.update();
-                })
-                .catch(erro => console.error('Erro ao carregar ocupação atual:', erro));
-        }
-
-        carregarOcupacaoAtual();
-
         // ===== Gráfico: Ocupação ao longo do dia (linha) =====
-        const HORAS = [8, 10, 12, 14, 16, 18, 20];
-
         const ctxLinha = document.getElementById('graficoLinha').getContext('2d');
-        const graficoLinha = new Chart(ctxLinha, {
+        new Chart(ctxLinha, {
             type: 'line',
             data: {
-                labels: HORAS.map(h => String(h).padStart(2, '0') + 'h'),
+                labels: ['08h', '10h', '12h', '14h', '16h', '18h', '20h'],
                 datasets: [{
                     label: 'Ocupação',
-                    data: HORAS.map(() => null),
+                    data: [20, 35, 55, 75, 90, 45, 20],
                     borderColor: '#3399ff',
                     backgroundColor: 'rgba(51, 153, 255, 0.1)',
                     tension: 0.3,
                     fill: true,
-                    spanGaps: true,
                     pointRadius: 3,
                     pointBackgroundColor: '#3399ff'
                 }]
@@ -377,33 +398,14 @@
             }
         });
 
-        function carregarOcupacaoPorHorario() {
-            fetch(`/dash_operacional/ocupacao-por-horario/${ID_ESTACIONAMENTO}`)
-                .then(resp => {
-                    if (!resp.ok) throw new Error('Status ' + resp.status);
-                    return resp.json();
-                })
-                .then(linhas => {
-                    console.log('ocupacao-por-horario:', linhas);
-                    graficoLinha.data.datasets[0].data = HORAS.map(h => {
-                        const achou = linhas.find(l => Number(l.hora) === h);
-                        return achou ? Number(achou.percentual_ocupacao) : null;
-                    });
-                    graficoLinha.update();
-                })
-                .catch(erro => console.error('Erro ao carregar ocupação por horário:', erro));
-        }
-
-        carregarOcupacaoPorHorario();
-
-        // ===== Gráfico de barras (dados fixos) =====
+        // ===== Gráfico: faturamento estimado dos últimos 7 dias =====
         const ctxBarras = document.getElementById('graficoBarras').getContext('2d');
-        new Chart(ctxBarras, {
+        const graficoBarras = new Chart(ctxBarras, {
             type: 'bar',
             data: {
-                labels: ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'],
+                labels: [],
                 datasets: [{
-                    data: [23500, 22800, 25200, 31000, 34500, 20000, 32000],
+                    data: [],
                     backgroundColor: '#3399ff',
                     borderRadius: 0,
                     barPercentage: 0.60,
@@ -413,18 +415,29 @@
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
-                plugins: { legend: { display: false } },
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: c => 'R$ ' + Math.round(c.parsed.y).toLocaleString('pt-BR')
+                        }
+                    }
+                },
                 scales: {
                     y: {
                         min: 0,
-                        max: 35000,
+                        max: 2000,
+                        beginAtZero: true,
                         border: { display: false },
                         grid: { color: '#e5e9f0' },
                         ticks: {
-                            stepSize: 5000,
                             color: '#555',
                             font: { family: 'Inter', size: 12 },
-                            callback: value => 'R$ ' + value.toLocaleString('pt-BR')
+                            callback: value => 'R$ ' + Number(value).toLocaleString('pt-BR', { maximumFractionDigits: 0 })
+                        },
+                        afterBuildTicks: axis => {
+                            axis.ticks = [0, 300, 600, 900, 1200, 1500, 1800, 2000]
+                                .map(value => ({ value: value }));
                         }
                     },
                     x: {
@@ -435,6 +448,47 @@
                 }
             }
         });
+
+        function carregarFaturamento7Dias() {
+            fetch(`/dash_operacional/faturamento-ultimos-7-dias/${ID_ESTACIONAMENTO}`)
+                .then(resp => {
+                    if (!resp.ok) throw new Error('Status ' + resp.status);
+                    return resp.json();
+                })
+                .then(linhas => {
+                    console.log('faturamento-ultimos-7-dias:', linhas);
+
+                    const porData = {};
+                    (Array.isArray(linhas) ? linhas : []).forEach(l => {
+                        porData[String(l.data)] = Number(l.faturamento) || 0;
+                    });
+
+                    const labels = [];
+                    const valores = [];
+                    for (let i = 6; i >= 0; i--) {
+                        const d = new Date();
+                        d.setHours(0, 0, 0, 0);
+                        d.setDate(d.getDate() - i);
+
+                        const ano = d.getFullYear();
+                        const mes = String(d.getMonth() + 1).padStart(2, '0');
+                        const dia = String(d.getDate()).padStart(2, '0');
+                        const chave = `${ano}-${mes}-${dia}`;
+
+                        labels.push(`${dia}/${mes}`);
+                        valores.push(Math.round(porData[chave] || 0));
+                    }
+
+                    graficoBarras.data.labels = labels;
+                    graficoBarras.data.datasets[0].data = valores;
+                    graficoBarras.update();
+                })
+                .catch(erro => console.error('Erro ao carregar faturamento dos últimos 7 dias:', erro));
+        }
+
+        // ===== Carrega KPIs de faturamento =====
+        carregarFaturamentoAtual();
+        carregarFaturamento7Dias();
     </script>
 </body>
 

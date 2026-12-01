@@ -13,4 +13,14 @@ router.get("/ocupacao-por-horario/:idEstacionamento", function (req, res) {
     dashboardOperacionalController.ocupacaoPorHorario(req, res);
 });
 
+// GET faturamento-atual (mês corrente)
+router.get("/faturamento-atual/:idEstacionamento", function (req, res) {
+    dashboardOperacionalController.faturamentoAtual(req, res);
+});
+
+// GET faturamento-ultimos-7-dias
+router.get("/faturamento-ultimos-7-dias/:idEstacionamento", function (req, res) {
+    dashboardOperacionalController.faturamentoUltimos7Dias(req, res);
+});
+
 module.exports = router;
