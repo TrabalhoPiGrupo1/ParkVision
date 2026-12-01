@@ -52,7 +52,6 @@
 
         <main class="conteudo">
 
-
             <header class="cabecalho">
                 <h1 class="titulo-principal">Visão Operacional</h1>
                 <div class="info-data">
@@ -62,7 +61,7 @@
                     </select>
 
                     <div class="data-tarifa">
-                        <p>Data: 04/12/2026</p>
+                        <p>Data: <span id="dataCabecalho"></span></p>
                         <p>Tarifa: <b>R$15,00</b> Hora</p>
                     </div>
                 </div>
@@ -74,9 +73,8 @@
 
                     <div class="card-grafico">
                         <canvas id="grafOcupacao"></canvas>
-
                     </div>
-                    <span class="card-subtexto">Dia: 04/12/2026</span>
+                    <span class="card-subtexto" id="diaOcupacao">Dia: --/--/----</span>
                 </div>
 
                 <div class="card">
@@ -105,12 +103,9 @@
                         <h3 class="card-titulo">Ociosidade ao longo do dia</h3>
                         <p class="card-subtitulo">Percentual de vagas ocupadas por horário</p>
 
-
                         <div class="caixa-grafico-linha">
                             <canvas id="graficoLinha"></canvas>
                         </div>
-
-                        <!-- <p class="card-nota">Dados ilustrativos; em produção, serão usadas séries históricas dos sensores.</p> -->
                     </div>
                 </section>
 
@@ -226,7 +221,18 @@
             window.location.href = destino;
         }
 
+        const idSalvo = Number(sessionStorage.ID_ESTACIONAMENTO);
+        const ID_ESTACIONAMENTO = Number.isInteger(idSalvo) && idSalvo > 0 ? idSalvo : 1;
+
+        const hoje = new Date().toLocaleDateString('pt-BR');
+        const elDia = document.getElementById('diaOcupacao');
+        const elData = document.getElementById('dataCabecalho');
+        if (elDia) elDia.innerText = 'Dia: ' + hoje;
+        if (elData) elData.innerText = hoje;
+
+        // ===== KPI de faturamento / meta =====
         const faturamentoAtual = 2000;
+        let valMetaFaturamento = 5000;
         let valMinimoEsperado = 70;
 
         function formatarBRL(valor) {
@@ -235,15 +241,14 @@
 
         function atualizarKpiMeta(valorMeta, percentualMeta) {
             const percentual = valorMeta > 0 ? (faturamentoAtual / valorMeta) * 100 : 0;
+            document.getElementById('faturamentoAtual').textContent = formatarBRL(faturamentoAtual);
             document.getElementById('metaFaturamento').textContent = formatarBRL(valorMeta);
             document.getElementById('faturamentoPercentual').textContent =
                 percentual.toFixed(0) + '% (Mínimo esperado: ' + percentualMeta + '%)';
         }
 
         function abrirModalMeta() {
-            const metaTexto = document.getElementById('metaFaturamento').textContent;
-            const valorAtual = Number(metaTexto.replace(/[^\d,]/g, '').replace(',', '.'));
-            document.getElementById('inputMeta').value = valorAtual;
+            document.getElementById('inputMeta').value = valMetaFaturamento;
             document.getElementById('inputPercentual').value = valMinimoEsperado;
             document.getElementById('modalMeta').classList.add('aberto');
             document.getElementById('inputMeta').focus();
@@ -263,6 +268,7 @@
                 else inputPercentual.focus();
                 return;
             }
+            valMetaFaturamento = valor;
             valMinimoEsperado = percentual;
             atualizarKpiMeta(valor, percentual);
             fecharModalMeta();
@@ -276,13 +282,16 @@
             if (e.key === 'Escape') fecharModalMeta();
         });
 
+        atualizarKpiMeta(valMetaFaturamento, valMinimoEsperado);
+
+        // ===== KPI: Ocupação atual (donut) =====
         const ctxOcupacao = document.getElementById('grafOcupacao').getContext('2d');
-        new Chart(ctxOcupacao, {
+        const graficoOcupacao = new Chart(ctxOcupacao, {
             type: 'doughnut',
             data: {
                 labels: ['Ocupado', 'Ocioso'],
                 datasets: [{
-                    data: [65, 35],
+                    data: [0, 0],
                     backgroundColor: ['#3399ff', '#1b3a5c'],
                     borderWidth: 0
                 }]
@@ -294,24 +303,60 @@
                     legend: {
                         position: 'right',
                         labels: { boxWidth: 10, font: { family: 'Inter' } }
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: c => ` ${c.label}: ${c.parsed} vaga(s)`
+                        }
                     }
                 },
                 cutout: '50%'
             }
         });
 
+        function carregarOcupacaoAtual() {
+            fetch(`/dash_operacional/ocupacao-atual/${ID_ESTACIONAMENTO}`)
+                .then(resp => {
+                    if (!resp.ok) throw new Error('Status ' + resp.status);
+                    return resp.json();
+                })
+                .then(dados => {
+                    console.log('ocupacao-atual:', dados);
+                    const ocupadas = Number(dados.vagas_ocupadas) || 0;
+                    const livres = Number(dados.vagas_livres) || 0;
+
+                    if (ocupadas + livres === 0) {
+                        graficoOcupacao.data.labels = ['Sem dados'];
+                        graficoOcupacao.data.datasets[0].data = [1];
+                        graficoOcupacao.data.datasets[0].backgroundColor = ['#cccccc'];
+                    } else {
+                        graficoOcupacao.data.labels = ['Ocupado', 'Ocioso'];
+                        graficoOcupacao.data.datasets[0].data = [ocupadas, livres];
+                        graficoOcupacao.data.datasets[0].backgroundColor = ['#3399ff', '#1b3a5c'];
+                    }
+                    graficoOcupacao.update();
+                })
+                .catch(erro => console.error('Erro ao carregar ocupação atual:', erro));
+        }
+
+        carregarOcupacaoAtual();
+
+        // ===== Gráfico: Ocupação ao longo do dia (linha) =====
+        const HORAS = [8, 10, 12, 14, 16, 18, 20];
+
         const ctxLinha = document.getElementById('graficoLinha').getContext('2d');
-        new Chart(ctxLinha, {
+        const graficoLinha = new Chart(ctxLinha, {
             type: 'line',
             data: {
-                labels: ['08h', '10h', '12h', '14h', '16h', '18h', '20h'],
+                labels: HORAS.map(h => String(h).padStart(2, '0') + 'h'),
                 datasets: [{
                     label: 'Ocupação',
-                    data: [20, 35, 55, 75, 90, 45, 20],
+                    data: HORAS.map(() => null),
                     borderColor: '#3399ff',
                     backgroundColor: 'rgba(51, 153, 255, 0.1)',
                     tension: 0.3,
                     fill: true,
+                    spanGaps: true,
                     pointRadius: 3,
                     pointBackgroundColor: '#3399ff'
                 }]
@@ -332,6 +377,26 @@
             }
         });
 
+        function carregarOcupacaoPorHorario() {
+            fetch(`/dash_operacional/ocupacao-por-horario/${ID_ESTACIONAMENTO}`)
+                .then(resp => {
+                    if (!resp.ok) throw new Error('Status ' + resp.status);
+                    return resp.json();
+                })
+                .then(linhas => {
+                    console.log('ocupacao-por-horario:', linhas);
+                    graficoLinha.data.datasets[0].data = HORAS.map(h => {
+                        const achou = linhas.find(l => Number(l.hora) === h);
+                        return achou ? Number(achou.percentual_ocupacao) : null;
+                    });
+                    graficoLinha.update();
+                })
+                .catch(erro => console.error('Erro ao carregar ocupação por horário:', erro));
+        }
+
+        carregarOcupacaoPorHorario();
+
+        // ===== Gráfico de barras (dados fixos) =====
         const ctxBarras = document.getElementById('graficoBarras').getContext('2d');
         new Chart(ctxBarras, {
             type: 'bar',

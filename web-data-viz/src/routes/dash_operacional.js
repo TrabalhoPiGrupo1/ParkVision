@@ -1,15 +1,16 @@
 var express = require("express");
 var router = express.Router();
 
-var usuarioController = require("../controllers/usuarioController");
+var dashboardOperacionalController = require("../controllers/dashboard_operacionalController");
 
-//Recebendo os dados do html e direcionando para a função cadastrar de usuarioController.js
-router.post("/cadastrar", function (req, res) {
-    usuarioController.cadastrar(req, res);
-})
+// GET ocupacao-atual
+router.get("/ocupacao-atual/:idEstacionamento", function (req, res) {
+    dashboardOperacionalController.ocupacaoAtual(req, res);
+});
 
-router.post("/autenticar", function (req, res) {
-    usuarioController.autenticar(req, res);
+// GET ocupacao-por-horario
+router.get("/ocupacao-por-horario/:idEstacionamento", function (req, res) {
+    dashboardOperacionalController.ocupacaoPorHorario(req, res);
 });
 
 module.exports = router;
