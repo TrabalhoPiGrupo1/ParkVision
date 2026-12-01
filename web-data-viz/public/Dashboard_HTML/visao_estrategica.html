@@ -73,8 +73,8 @@
 
         <div class="card">
           <h3>HORÁRIOS DE MAIOR OCIOSIDADE</h3>
-          <p1 class="destaque">08h - 10h</p1>
-          <p class="pequeno"><b>75% de ociosidade média.</b></p>
+          <p1 class="destaque" id="kpi_horario">--</p1>
+          <p class="pequeno"><b id="kpi_horario_pct">--</b></p>
           <p class="pequeno">Últimos 30 dias</p>
         </div>
       </section>
@@ -117,7 +117,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@3.0.1/dist/chartjs-plugin-annotation.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
 
-  <script>
+    <script>
     function trocarDashboard(destino) {
       window.location.href = destino;
     }
@@ -142,45 +142,27 @@
       grid: { display: false }
     };
 
-new Chart(document.getElementById('graficoEvolucao'), {
+    // id do estacionamento vem da URL (?id=). Os cards antigos não mandam id, então usa 1 como padrão.
+    const idEstacionamento = new URLSearchParams(location.search).get('id') || 1;
+
+    // ===== Evolução histórica de ociosidade (dados vêm da API) =====
+    const nomesSemana = ['Semana atual', '1 semana atrás', '2 semanas atrás', '3 semanas atrás'];
+    const coresSemana = ['#1a73ff', '#66708E', '#f5a623', '#334155'];
+
+    const graficoEvolucao = new Chart(document.getElementById('graficoEvolucao'), {
       type: 'line',
       data: {
         labels: ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'],
-        datasets: [
-          {
-            label: 'Semana atual',
-            data: [57, 64, 60, 76, 72, 50, 42],
-            borderColor: '#1a73ff',
-            backgroundColor: '#1a73ff',
-            borderWidth: 3,
-            tension: 0.1,
-            pointRadius: 4
-          },
-          {
-            label: '1 semana atrás',
-            data: [50, 57, 52, 66, 63, 47, 39],
-            borderColor: '#66708E',
-            backgroundColor: '#66708E',
-            tension: 0.1,
-            pointRadius: 3
-          },
-          {
-            label: '2 semanas atrás',
-            data: [42, 48, 44, 56, 60, 41, 33],
-            borderColor: '#f5a623',
-            backgroundColor: '#f5a623',
-            tension: 0.1,
-            pointRadius: 3
-          },
-          {
-            label: '3 semanas atrás',
-            data: [34, 41, 37, 47, 51, 36, 28],
-            borderColor: '#334155',
-            backgroundColor: '#334155',
-            tension: 0.1,
-            pointRadius: 3
-          }
-        ]
+        datasets: nomesSemana.map((nome, i) => ({
+          label: nome,
+          data: [null, null, null, null, null, null, null],
+          borderColor: coresSemana[i],
+          backgroundColor: coresSemana[i],
+          borderWidth: i === 0 ? 3 : 2,
+          tension: 0.1,
+          pointRadius: i === 0 ? 4 : 3,
+          spanGaps: true
+        }))
       },
       options: {
         responsive: true,
@@ -197,17 +179,33 @@ new Chart(document.getElementById('graficoEvolucao'), {
       }
     });
 
-    const horas = ['06h', '08h', '10h', '12h', '14h', '16h', '18h', '20h', '22h'];
-    const ociosidade = [19, 36, 55, 63, 78, 90, 68, 47, 36];
+    function carregarEvolucao() {
+      fetch(`/dashboard_estrategica/evolucao-ociosidade/${idEstacionamento}`)
+        .then(resposta => resposta.json())
+        .then(dados => {
+          dados.forEach(d => {
+            const semana = Number(d.semana);
+            const dia = Number(d.dia);
+            if (semana >= 0 && semana <= 3 && dia >= 0 && dia <= 6) {
+              graficoEvolucao.data.datasets[semana].data[dia] = Number(d.ociosidade_pct);
+            }
+          });
+          graficoEvolucao.update();
+        })
+        .catch(erro => console.error('#ERRO:', erro));
+    }
 
-    new Chart(document.getElementById('graficoOciosidadeHorario'), {
+    carregarEvolucao();
+
+    // ===== Ociosidade por horário (dados vêm da API) =====
+    const graficoOciosidadeHorario = new Chart(document.getElementById('graficoOciosidadeHorario'), {
       type: 'line',
       data: {
-        labels: horas,
+        labels: [],
         datasets: [
           {
             label: 'Ociosidade',
-            data: ociosidade,
+            data: [],
             borderColor: '#3399ff',
             backgroundColor: 'rgba(51, 153, 255, 0.15)',
             fill: true,
@@ -231,6 +229,39 @@ new Chart(document.getElementById('graficoEvolucao'), {
         scales: { x: eixoX, y: eixoPercentual }
       }
     });
+
+    function carregarOciosidadePorHorario() {
+      fetch(`/dashboard_estrategica/ociosidade-horario/${idEstacionamento}`)
+        .then(resposta => resposta.json())
+        .then(dados => {
+          graficoOciosidadeHorario.data.labels = dados.map(d => String(d.hora).padStart(2, '0') + 'h');
+          graficoOciosidadeHorario.data.datasets[0].data = dados.map(d => Number(d.ociosidade_pct));
+          graficoOciosidadeHorario.update();
+
+          let melhor = null;
+          for (let i = 0; i < dados.length - 1; i++) {
+            if (Number(dados[i + 1].hora) !== Number(dados[i].hora) + 1) continue;
+            const media = (Number(dados[i].ociosidade_pct) + Number(dados[i + 1].ociosidade_pct)) / 2;
+            if (melhor === null || media > melhor.media) {
+              melhor = { inicio: Number(dados[i].hora), media: media };
+            }
+          }
+
+          if (melhor) {
+            const ini = String(melhor.inicio).padStart(2, '0');
+            const fim = String(melhor.inicio + 2).padStart(2, '0');
+            kpi_horario.innerHTML = `${ini}h - ${fim}h`;
+            kpi_horario_pct.innerHTML = `${melhor.media.toFixed(0)}% de ociosidade média.`;
+          } else if (dados.length > 0) {
+            const unico = dados.reduce((a, b) => Number(b.ociosidade_pct) > Number(a.ociosidade_pct) ? b : a);
+            kpi_horario.innerHTML = `${String(unico.hora).padStart(2, '0')}h`;
+            kpi_horario_pct.innerHTML = `${Number(unico.ociosidade_pct).toFixed(0)}% de ociosidade média.`;
+          }
+        })
+        .catch(erro => console.error('#ERRO:', erro));
+    }
+
+    carregarOciosidadePorHorario();
 
     new Chart(document.getElementById('graficoSemana'), {
       type: 'bar',
