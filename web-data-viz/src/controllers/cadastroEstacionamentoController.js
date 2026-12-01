@@ -32,4 +32,14 @@ exports.cadastrar = async (req, res) => {
     console.error(err);
     return res.status(500).json({ erro: "Erro ao cadastrar estacionamento." });
   }
+}
+
+exports.listar = async (req, res) => {
+  try {
+    const estacionamentos = await cadastroEstacionamento.listarPorUsuario(req.params.idUsuario);
+    return res.status(200).json(estacionamentos);
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ erro: "Erro ao listar estacionamentos." });
+  }
 };
