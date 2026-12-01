@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ParkVision - Dashboard de Alertas</title>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;700&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="../CSS/tela_alerta.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"
+    integrity="sha512-SnH5WK+bZxgPHs44uWIX+LLJAJ9/2PkPKZ5QiAj6Ta86w+fsb2TkcmfRyVX3pBnMFcV7oQPJkl9QevSCWr3W6A=="
+    crossorigin="anonymous" referrerpolicy="no-referrer">
+  <link rel="shortcut icon" href="../Assets/Icons/tagFoto.png" type="image/x-icon">
+
+  <script src="../js/estacionamento.js"></script>
+</head>
+
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <h1 class="logo"><img src="../Assets/Icons/logo_amarelo.png" alt="ParkVision"></h1>
+      <p class="saudacao">Olá, Usuário!</p>
+      <div class="estacionamento-atual">Estacionamento Morumbi</div>
+      <nav>
+
+        <div class="nav-item">
+          <i class="fa-solid fa-chevron-right"></i>
+          <a href="./estacionamentos_acesso.html">Inicio</a>
+        </div>
+        <div class="nav-item">
+          <i class="fa-solid fa-chevron-right"></i>
+          <a href="./visao_estrategica.html">Dashboard</a>
+        </div>
+        <div class="nav-item">
+          <i class="fa-solid fa-chevron-right"></i>
+          <a href="./tela_alerta.html">Alertas</a>
+        </div>
+      </nav>
+      <button class="sair"><a href="../site_institucional.html">Sair</a></button>
+    </aside>
+
+    <main class="conteudo">
+      <div class="topoConteudo">
+        <h2 class="titulo">Alertas do Sistema</h2>
+        <span class="data" id="data_hoje"></span>
+      </div>
+
+      <section class="caixa-alertas">
+        <div class="cabecalho-caixa">
+          <h3>Alertas Recentes</h3>
+          <p class="sub">Monitoramento de ocorrências em tempo real</p>
+        </div>
+
+        <div class="tabela-container">
+<table class="tabela-alertas">
+        <thead>
+            <tr>
+                <th>Ocorrência / Descrição</th>
+                <th>Status / Horário</th>
+            </tr>
+        </thead>
+        <tbody id="lista_alertas"></tbody>
+    </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+
+  <script>
+    var idEstacionamento = new URLSearchParams(window.location.search).get("id") || sessionStorage.ID_ESTACIONAMENTO;
+    data_hoje.textContent = "Data: " + new Date().toLocaleDateString("pt-BR");
+    document.querySelector(".saudacao").textContent = "Olá, " + (sessionStorage.NOME_USUARIO || "Usuário") + "!";
+    var historico = [];
+    var ultimoNivel = null;
+
+    var niveis = {
+      critico: { titulo: "Ociosidade Crítica", texto: "Ociosidade acima de 80%", badge: "vermelho", rotulo: "Crítico" },
+      atencao: { titulo: "Ociosidade em Atenção", texto: "Ociosidade entre 50% e 80%", badge: "amarelo", rotulo: "Atenção" },
+      normal: { titulo: "Ociosidade Normal", texto: "Ociosidade abaixo de 50%", badge: "verde", rotulo: "Normal" }
+    };
+
+    function formatarHora(data) {
+      return data.toLocaleDateString("pt-BR") + " - " + data.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+    }
+
+    function montarLinha(dados, hora) {
+      var n = niveis[dados.nivel];
+      return `
+        <tr>
+          <td>
+            <div class="alerta-bloco">
+              <span class="titulo-alerta">${n.titulo}</span>
+              <span class="desc-alerta">${n.texto} (${dados.ociosidade}% - ${dados.vagasLivres} de ${dados.totalVagas} vagas livres)</span>
+            </div>
+          </td>
+          <td>
+            <div class="horario-bloco">
+              <span class="status-badge ${n.badge}">${n.rotulo}</span>
+              <span class="hora-texto">${hora}</span>
+            </div>
+          </td>
+        </tr>`;
+    }
+
+    function atualizarAlertas() {
+      fetch(`/alertas/ociosidade/${idEstacionamento}`, { cache: "no-store" })
+        .then(function (resposta) {
+          if (resposta.status == 200) {
+            resposta.json().then(function (dados) {
+              var agora = formatarHora(new Date());
+
+               // JESUS
+              if (dados.nivel != ultimoNivel) {
+                historico.unshift({ dados: dados, hora: agora });
+                historico = historico.slice(0, 10);
+                ultimoNivel = dados.nivel;
+              }
+
+              var linhas = montarLinha(dados, agora);
+              for (var i = 1; i < historico.length; i++) {
+                linhas += montarLinha(historico[i].dados, historico[i].hora);
+              }
+              lista_alertas.innerHTML = linhas;
+            });
+          } else {
+            lista_alertas.innerHTML = '<tr><td colspan="2">Nenhuma leitura encontrada para este estacionamento.</td></tr>';
+          }
+        })
+        .catch(function (erro) {
+          console.error("Erro ao buscar alertas: " + erro.message);
+        });
+    }
+
+    if (!idEstacionamento) {
+      window.location = "./estacionamentos_acesso.html";
+    } else {
+      atualizarAlertas();
+      setInterval(atualizarAlertas, 5000);
+    }
+  </script>
+</body>
+
+</html>
