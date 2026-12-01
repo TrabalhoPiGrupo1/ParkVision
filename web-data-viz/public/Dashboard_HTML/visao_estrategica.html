@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ParkVision - Visão estratégica</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../CSS/visao_estrategica.css">
+  <link rel="shortcut icon" href="../Assets/Icons/tagFoto.png" type="image/x-icon">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"
+    integrity="sha512-SnH5WK+bZxgPHs44uWIX+LLJAJ9/2PkPKZ5QiAj6Ta86w+fsb2TkcmfRyVX3pBnMFcV7oQPJkl9QevSCWr3W6A=="
+    crossorigin="anonymous" referrerpolicy="no-referrer">
+</head>
+
+<body>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <h1 class="logo"><img src="../Assets/Icons/logo_amarelo.png" alt="ParkVision"></h1>
+      <p class="saudacao">Olá, Usuário!</p>
+      <div class="estacionamento-atual">Estacionamento Morumbi</div>
+      <nav>
+
+        <div class="nav-item">
+          <i class="fa-solid fa-chevron-right"></i>
+          <a href="./estacionamentos_acesso.html">Início</a>
+        </div>
+        <div class="nav-item">
+          <i class="fa-solid fa-chevron-right"></i>
+          <a href="./visao_estrategica.html">Dashboard</a>
+        </div>
+        <div class="nav-item">
+          <i class="fa-solid fa-chevron-right"></i>
+          <a href="./tela_alerta.html">Alertas</a>
+        </div>
+      </nav>
+      <button class="sair"><a href="../site_institucional.html">Sair</a></button>
+    </aside>
+
+    <main class="conteudo">
+
+      <header class="topo">
+        <h2>Visão estratégica</h2>
+
+        <div class="info-data">
+          <select id="trocaDash" onchange="trocarDashboard(this.value)">
+            <option value="./visao_estrategica.html" selected>Visão Estratégica</option>
+            <option value="./visao_operacional.html">Visão Operacional</option>
+          </select>
+
+          <div class="data-tarifa">
+            <p>Tarifa: <b>R$15,00</b> Hora</p>
+          </div>
+        </div>
+      </header>
+
+
+      <section class="cards">
+        <div class="card">
+          <h3>TEMPO MÉDIO DE PERMANÊNCIA</h3>
+          <p1 class="destaque">2 Horas</p1>
+          <p class="pequeno"><b>Gasto médio: <span class="valor">R$30,00</span></b></p>
+          <p class="pequeno">Últimos 30 dias</p>
+        </div>
+
+        <div class="card">
+          <h3>OCIOSIDADE MÉDIA</h3>
+          <p1 class="destaque">80%</p1>
+          <p class="pequeno"><b>Média de 80 vagas livres</b></p>
+          <p class="pequeno">Últimos 30 dias</p>
+        </div>
+
+        <div class="card">
+          <h3>HORÁRIOS DE MAIOR OCIOSIDADE</h3>
+          <p1 class="destaque" id="kpi_horario">--</p1>
+          <p class="pequeno"><b id="kpi_horario_pct">--</b></p>
+          <p class="pequeno">Últimos 30 dias</p>
+        </div>
+      </section>
+
+
+      <section class="linha-unica">
+        <div class="caixa">
+          <h3>Evolução histórica de ociosidade</h3>
+          <p class="sub">Comparativo da semana atual com as 3 semanas anteriores do mês</p>
+          <div class="area-grafico">
+            <canvas id="graficoEvolucao"></canvas>
+          </div>
+        </div>
+      </section>
+
+
+      <section class="linha-graficos">
+        <div class="caixa">
+          <h3>Ociosidade por horário</h3>
+          <p class="sub">Percentual de vagas ociosas</p>
+          <div class="area-grafico alto">
+            <canvas id="graficoOciosidadeHorario"></canvas>
+          </div>
+        </div>
+
+        <div class="caixa">
+          <h3>Ociosidade média por dia da semana</h3>
+          <p class="sub">Comparativo da ociosidade média da semana</p>
+          <div class="area-grafico alto">
+            <canvas id="graficoSemana"></canvas>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@3.0.1/dist/chartjs-plugin-annotation.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
+
+    <script>
+    function trocarDashboard(destino) {
+      window.location.href = destino;
+    }
+
+    if (window['chartjs-plugin-annotation']) {
+      Chart.register(window['chartjs-plugin-annotation']);
+    }
+
+    const eixoPercentual = {
+      min: 0,
+      max: 100,
+      ticks: {
+        stepSize: 25,
+        callback: (valor) => valor + '%',
+        font: { size: 12 }
+      },
+      grid: { color: '#e8eef5' }
+    };
+
+    const eixoX = {
+      ticks: { font: { size: 12 } },
+      grid: { display: false }
+    };
+
+    // id do estacionamento vem da URL (?id=). Os cards antigos não mandam id, então usa 1 como padrão.
+    const idEstacionamento = new URLSearchParams(location.search).get('id') || 1;
+
+    // ===== Evolução histórica de ociosidade (dados vêm da API) =====
+    const nomesSemana = ['Semana atual', '1 semana atrás', '2 semanas atrás', '3 semanas atrás'];
+    const coresSemana = ['#1a73ff', '#66708E', '#f5a623', '#334155'];
+
+    const graficoEvolucao = new Chart(document.getElementById('graficoEvolucao'), {
+      type: 'line',
+      data: {
+        labels: ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'],
+        datasets: nomesSemana.map((nome, i) => ({
+          label: nome,
+          data: [null, null, null, null, null, null, null],
+          borderColor: coresSemana[i],
+          backgroundColor: coresSemana[i],
+          borderWidth: i === 0 ? 3 : 2,
+          tension: 0.1,
+          pointRadius: i === 0 ? 4 : 3,
+          spanGaps: true
+        }))
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: {
+            position: 'bottom',
+            reverse: true,
+            labels: { usePointStyle: true, boxWidth: 8, padding: 20, font: { size: 11 } }
+          },
+          datalabels: { display: false }
+        },
+        scales: { x: eixoX, y: eixoPercentual }
+      }
+    });
+
+    function carregarEvolucao() {
+      fetch(`/dashboard_estrategica/evolucao-ociosidade/${idEstacionamento}`)
+        .then(resposta => resposta.json())
+        .then(dados => {
+          dados.forEach(d => {
+            const semana = Number(d.semana);
+            const dia = Number(d.dia);
+            if (semana >= 0 && semana <= 3 && dia >= 0 && dia <= 6) {
+              graficoEvolucao.data.datasets[semana].data[dia] = Number(d.ociosidade_pct);
+            }
+          });
+          graficoEvolucao.update();
+        })
+        .catch(erro => console.error('#ERRO:', erro));
+    }
+
+    carregarEvolucao();
+
+    // ===== Ociosidade por horário (dados vêm da API) =====
+    const graficoOciosidadeHorario = new Chart(document.getElementById('graficoOciosidadeHorario'), {
+      type: 'line',
+      data: {
+        labels: [],
+        datasets: [
+          {
+            label: 'Ociosidade',
+            data: [],
+            borderColor: '#3399ff',
+            backgroundColor: 'rgba(51, 153, 255, 0.15)',
+            fill: true,
+            tension: 0.4,
+            pointRadius: 4,
+            pointBackgroundColor: '#3399ff'
+          },
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        layout: { padding: { top: 45 } },
+        plugins: {
+          legend: { display: false },
+          datalabels: { display: false },
+          annotation: {
+            clip: false,
+          }
+        },
+        scales: { x: eixoX, y: eixoPercentual }
+      }
+    });
+
+    function carregarOciosidadePorHorario() {
+      fetch(`/dashboard_estrategica/ociosidade-horario/${idEstacionamento}`)
+        .then(resposta => resposta.json())
+        .then(dados => {
+          graficoOciosidadeHorario.data.labels = dados.map(d => String(d.hora).padStart(2, '0') + 'h');
+          graficoOciosidadeHorario.data.datasets[0].data = dados.map(d => Number(d.ociosidade_pct));
+          graficoOciosidadeHorario.update();
+
+          let melhor = null;
+          for (let i = 0; i < dados.length - 1; i++) {
+            if (Number(dados[i + 1].hora) !== Number(dados[i].hora) + 1) continue;
+            const media = (Number(dados[i].ociosidade_pct) + Number(dados[i + 1].ociosidade_pct)) / 2;
+            if (melhor === null || media > melhor.media) {
+              melhor = { inicio: Number(dados[i].hora), media: media };
+            }
+          }
+
+          if (melhor) {
+            const ini = String(melhor.inicio).padStart(2, '0');
+            const fim = String(melhor.inicio + 2).padStart(2, '0');
+            kpi_horario.innerHTML = `${ini}h - ${fim}h`;
+            kpi_horario_pct.innerHTML = `${melhor.media.toFixed(0)}% de ociosidade média.`;
+          } else if (dados.length > 0) {
+            const unico = dados.reduce((a, b) => Number(b.ociosidade_pct) > Number(a.ociosidade_pct) ? b : a);
+            kpi_horario.innerHTML = `${String(unico.hora).padStart(2, '0')}h`;
+            kpi_horario_pct.innerHTML = `${Number(unico.ociosidade_pct).toFixed(0)}% de ociosidade média.`;
+          }
+        })
+        .catch(erro => console.error('#ERRO:', erro));
+    }
+
+    carregarOciosidadePorHorario();
+
+    new Chart(document.getElementById('graficoSemana'), {
+      type: 'bar',
+      data: {
+        labels: ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'],
+        datasets: [{
+          data: [35, 40, 45, 52, 48, 30, 25],
+          backgroundColor: '#1a73ff',
+          borderRadius: 3
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        layout: { padding: { top: 20 } },
+        plugins: {
+          legend: { display: false },
+          datalabels: {
+            anchor: 'end',
+            align: 'end',
+            color: '#1b3a5c',
+            font: { size: 11, weight: 'bold' },
+            formatter: (valor) => valor + '%'
+          }
+        },
+        scales: {
+          x: eixoX,
+          y: { display: false, min: 0, max: 60 }
+        }
+      },
+      plugins: [ChartDataLabels]
+    });
+  </script>
+
+</body>
+
+</html>
