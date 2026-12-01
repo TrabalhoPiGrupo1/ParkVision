@@ -51,7 +51,7 @@
                     </select>
 
                     <div class="data-tarifa">
-                        <p>Data: 29/10/2026</p>
+                        <p>Data: 04/12/2026</p>
                         <p>Tarifa: <b>R$15,00</b> Hora</p>
                     </div>
                 </div>
@@ -65,19 +65,23 @@
                         <canvas id="grafOcupacao"></canvas>
 
                     </div>
-                    <span class="card-subtexto">Dia: 29/10/2026</span>
+                    <span class="card-subtexto">Dia: 04/12/2026</span>
                 </div>
 
                 <div class="card">
-                    <h3 class="card-titulo">Resultado do Faturamento (Outubro)</h3>
-                    <p class="card-valor">R$ 2000,00 / R$ 5000,00</p>
-                    <span class="card-subtexto">40% (Mínimo esperado: 70%)</span>
+                    <h3 class="card-titulo">Resultado do Faturamento (Outubro)
+                        <img src="../Assets/Icons/edit-icon.png" alt="Editar meta" class="edit-icon"
+                            title="Alterar meta" onclick="abrirModalMeta()">
+                    </h3>
+                    <p class="card-valor"><span id="faturamentoAtual">R$ 2000,00</span> / <span
+                            id="metaFaturamento">R$--</span></p>
+                    <span class="card-subtexto" id="faturamentoPercentual">% (Mínimo esperado: %)</span>
                 </div>
 
                 <div class="card">
                     <h3 class="card-titulo">Alertas</h3>
                     <p class="card-texto-destaque">2 Alertas Registrados</p>
-                    <span class="card-subtexto">Dia: 13/10/2026</span>
+                    <span class="card-subtexto">Dia: 04/12/2026</span>
                     <p class="pequeno">Últimos 30 dias</p>
                 </div>
 
@@ -189,10 +193,76 @@
         </main>
     </div>
 
+    <div class="modal-overlay" id="modalMeta">
+        <div class="modal">
+            <h3 class="modal-titulo">Alterar meta de faturamento</h3>
+            <p class="modal-subtitulo">Informe o novo valor da meta para o mês de Outubro.</p>
+            <label class="modal-label" for="inputMeta">Meta (R$)</label>
+            <input type="number" id="inputMeta" class="modal-input" min="0" step="0.01" placeholder="5000,00">
+            <label class="modal-label modal-label-espaco" for="inputPercentual">Percentual a atingir (%)</label>
+            <input type="number" id="inputPercentual" class="modal-input" min="0" max="100" step="1"
+                placeholder="70">
+            <div class="modal-acoes">
+                <button type="button" class="modal-btn cancelar" onclick="fecharModalMeta()">Cancelar</button>
+                <button type="button" class="modal-btn salvar" onclick="salvarMeta()">Salvar</button>
+            </div>
+        </div>
+    </div>
+
     <script>
         function trocarDashboard(destino) {
             window.location.href = destino;
         }
+
+        const faturamentoAtual = 2000;
+        let valMinimoEsperado = 70;
+
+        function formatarBRL(valor) {
+            return 'R$ ' + valor.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        function atualizarKpiMeta(valorMeta, percentualMeta) {
+            const percentual = valorMeta > 0 ? (faturamentoAtual / valorMeta) * 100 : 0;
+            document.getElementById('metaFaturamento').textContent = formatarBRL(valorMeta);
+            document.getElementById('faturamentoPercentual').textContent =
+                percentual.toFixed(0) + '% (Mínimo esperado: ' + percentualMeta + '%)';
+        }
+
+        function abrirModalMeta() {
+            const metaTexto = document.getElementById('metaFaturamento').textContent;
+            const valorAtual = Number(metaTexto.replace(/[^\d,]/g, '').replace(',', '.'));
+            document.getElementById('inputMeta').value = valorAtual;
+            document.getElementById('inputPercentual').value = valMinimoEsperado;
+            document.getElementById('modalMeta').classList.add('aberto');
+            document.getElementById('inputMeta').focus();
+        }
+
+        function fecharModalMeta() {
+            document.getElementById('modalMeta').classList.remove('aberto');
+        }
+
+        function salvarMeta() {
+            const inputMeta = document.getElementById('inputMeta');
+            const inputPercentual = document.getElementById('inputPercentual');
+            const valor = parseFloat(inputMeta.value);
+            const percentual = parseFloat(inputPercentual.value);
+            if (isNaN(valor) || valor < 0 || isNaN(percentual) || percentual < 0 || percentual > 100) {
+                if (isNaN(valor) || valor < 0) inputMeta.focus();
+                else inputPercentual.focus();
+                return;
+            }
+            valMinimoEsperado = percentual;
+            atualizarKpiMeta(valor, percentual);
+            fecharModalMeta();
+        }
+
+        document.getElementById('modalMeta').addEventListener('click', function (e) {
+            if (e.target === this) fecharModalMeta();
+        });
+
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') fecharModalMeta();
+        });
 
         const ctxOcupacao = document.getElementById('grafOcupacao').getContext('2d');
         new Chart(ctxOcupacao, {

@@ -1,40 +1,32 @@
+
 var dashboardEstrategicaModel = require("../models/dashboard_estrategicaModel");
 
-function buscarOciosidadeMedia(req, res) {
-    var idEstacionamento = req.params.idEstacionamento;
+exports.buscarEvolucaoOciosidade = async (req, res) => {
+    try {
+        const dados = await dashboardEstrategicaModel.evolucaoOciosidade(req.params.idEstacionamento);
+        return res.status(200).json(dados);
+    } catch (err) {
+        console.error(err);
+        return res.status(500).json({ erro: "Erro ao buscar evolução de ociosidade." });
+    }
+};
 
-    dashboardEstrategicaModel.obterOciosidadeMedia(idEstacionamento)
-        .then(function (resultado) {
-            if (resultado.length > 0) {
-                res.status(200).json(resultado[0]);
-            } else {
-                res.status(204).json({ ociosidade_media: 0, vagas_livres: 0 });
-            }
-        }).catch(function (erro) {
-            console.log(erro);
-            console.log("Houve um erro ao buscar a ociosidade média: ", erro.sqlMessage);
-            res.status(500).json(erro.sqlMessage);
-        });
-}
+exports.buscarOciosidadePorHorario = async (req, res) => {
+    try {
+        const dados = await dashboardEstrategicaModel.ociosidadePorHorario(req.params.idEstacionamento);
+        return res.status(200).json(dados);
+    } catch (err) {
+        console.error(err);
+        return res.status(500).json({ erro: "Erro ao buscar ociosidade por horário." });
+    }
+};
 
-function buscarOciosidadePorHorario(req, res) {
-    var idEstacionamento = req.params.idEstacionamento;
-
-    dashboardEstrategicaModel.obterOciosidadePorHorario(idEstacionamento)
-        .then(function (resultado) {
-            if (resultado.length > 0) {
-                res.status(200).json(resultado);
-            } else {
-                res.status(204).json([]);
-            }
-        }).catch(function (erro) {
-            console.log(erro);
-            console.log("Houve um erro ao buscar o gráfico de ociosidade por horário: ", erro.sqlMessage);
-            res.status(500).json(erro.sqlMessage);
-        });
-}
-
-module.exports = {
-    buscarOciosidadeMedia,
-    buscarOciosidadePorHorario
+exports.buscarMaiorOciosidade = async (req, res) => {
+    try {
+        const dados = await dashboardEstrategicaModel.maiorOciosidade(req.params.idEstacionamento);
+        return res.status(200).json(dados);
+    } catch (err) {
+        console.error(err);
+        return res.status(500).json({ erro: "Erro ao buscar maior ociosidade." });
+    }
 };
