@@ -8,25 +8,32 @@ async function buscarEmpresaPorCodigo(codigoValidacao) {
   return linhas[0] || null;
 }
 
-async function cadastrar({ nome, rua, bairro, cep, fkEmpresa }) {
+async function buscarEmpresaDoUsuario(idUsuario) {
+  const [linhas] = await db.execute(
+    "SELECT fk_empresa AS id_empresa FROM usuario WHERE id_funcionario_usuario = ?",
+    [idUsuario]
+  );
+  return linhas[0] || null;
+}
+
+async function cadastrar({ nome, rua, bairro, cep, tarifa, fkEmpresa }) {
   const conexao = await db.getConnection();
 
   try {
-    // transação: ou salva nas duas tabelas, ou não salva em nenhuma
+   
     await conexao.beginTransaction();
 
-    // 1º: insere o endereço
+   
     const [endereco] = await conexao.execute(
       "INSERT INTO endereco (logradouro, bairro, CEP) VALUES (?, ?, ?)",
       [rua, bairro, cep]
     );
 
-    // 2º: insere o estacionamento usando o id do endereço recém-criado
     const [estacionamento] = await conexao.execute(
       `INSERT INTO estacionamento
-         (nome, status_estacionamento, dt_cadastro, fk_endereco, fk_empresa)
-       VALUES (?, 'ativo', CURDATE(), ?, ?)`,
-      [nome, endereco.insertId, fkEmpresa]
+         (nome, status_estacionamento, dt_cadastro, tarifa, fk_endereco, fk_empresa)
+       VALUES (?, 'ativo', CURDATE(), ?, ?, ?)`,
+      [nome, tarifa, endereco.insertId, fkEmpresa]
     );
 
     await conexao.commit();
@@ -44,4 +51,18 @@ async function cadastrar({ nome, rua, bairro, cep, fkEmpresa }) {
   }
 }
 
-module.exports = { buscarEmpresaPorCodigo, cadastrar };
+async function listarPorUsuario(idUsuario) {
+  const [linhas] = await db.execute(
+    `SELECT e.id_estacionamento, e.nome,
+            DATE_FORMAT(e.dt_cadastro, '%d/%m/%Y') AS dt_cadastro
+       FROM estacionamento e
+       JOIN usuario u ON u.fk_empresa = e.fk_empresa
+      WHERE u.id_funcionario_usuario = ?
+        AND e.status_estacionamento = 'ativo'
+      ORDER BY e.id_estacionamento`,
+    [idUsuario]
+  );
+  return linhas;
+}
+
+module.exports = { buscarEmpresaPorCodigo, buscarEmpresaDoUsuario, cadastrar, listarPorUsuario };
