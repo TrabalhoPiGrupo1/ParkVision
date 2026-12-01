@@ -1,32 +1,96 @@
-
 var dashboardEstrategicaModel = require("../models/dashboard_estrategicaModel");
 
-exports.buscarEvolucaoOciosidade = async (req, res) => {
-    try {
-        const dados = await dashboardEstrategicaModel.evolucaoOciosidade(req.params.idEstacionamento);
-        return res.status(200).json(dados);
-    } catch (err) {
-        console.error(err);
-        return res.status(500).json({ erro: "Erro ao buscar evolução de ociosidade." });
-    }
-};
+function buscarEvolucaoOciosidade(req, res) {
+    var idEstacionamento = req.params.idEstacionamento;
 
-exports.buscarOciosidadePorHorario = async (req, res) => {
-    try {
-        const dados = await dashboardEstrategicaModel.ociosidadePorHorario(req.params.idEstacionamento);
-        return res.status(200).json(dados);
-    } catch (err) {
-        console.error(err);
-        return res.status(500).json({ erro: "Erro ao buscar ociosidade por horário." });
-    }
-};
+    dashboardEstrategicaModel.evolucaoOciosidade(idEstacionamento)
+        .then(function (resultado) {
+            if (resultado.length > 0) {
+                res.status(200).json(resultado);
+            } else {
+                res.status(204).json([]);
+            }
+        })
+        .catch(function (erro) {
+            console.log(erro);
+            console.log("Houve um erro ao buscar a evolução de ociosidade: ", erro.sqlMessage);
+            res.status(500).json(erro.sqlMessage);
+        });
+}
 
-exports.buscarMaiorOciosidade = async (req, res) => {
-    try {
-        const dados = await dashboardEstrategicaModel.maiorOciosidade(req.params.idEstacionamento);
-        return res.status(200).json(dados);
-    } catch (err) {
-        console.error(err);
-        return res.status(500).json({ erro: "Erro ao buscar maior ociosidade." });
-    }
+function buscarOciosidadePorHorario(req, res) {
+    var idEstacionamento = req.params.idEstacionamento;
+
+    dashboardEstrategicaModel.ociosidadePorHorario(idEstacionamento)
+        .then(function (resultado) {
+            if (resultado.length > 0) {
+                res.status(200).json(resultado);
+            } else {
+                res.status(204).json([]);
+            }
+        })
+        .catch(function (erro) {
+            console.log(erro);
+            console.log("Houve um erro ao buscar a ociosidade por horário: ", erro.sqlMessage);
+            res.status(500).json(erro.sqlMessage);
+        });
+}
+
+function buscarMaiorOciosidade(req, res) {
+    var idEstacionamento = req.params.idEstacionamento;
+
+    dashboardEstrategicaModel.maiorOciosidade(idEstacionamento)
+        .then(function (resultado) {
+            if (resultado.length > 0) {
+                res.status(200).json(resultado);
+            } else {
+                res.status(204).json([]);
+            }
+        })
+        .catch(function (erro) {
+            console.log(erro);
+            console.log("Houve um erro ao buscar a maior ociosidade: ", erro.sqlMessage);
+            res.status(500).json(erro.sqlMessage);
+        });
+}
+
+function buscarTempoMedioPermanencia(req, res) {
+    var idEstacionamento = req.params.idEstacionamento;
+
+    dashboardEstrategicaModel.tempoMedioPermanencia(idEstacionamento)
+        .then(function (resultado) {
+            if (resultado && resultado.length > 0) {
+                res.status(200).json(resultado[0]);
+            } else {
+                res.status(204).json([]);
+            }
+        })
+        .catch(function (erro) {
+            console.log(erro);
+            console.log("Houve um erro ao buscar o tempo médio de permanência: ", erro.sqlMessage);
+            res.status(500).json(erro.sqlMessage);
+        });
+}
+
+function buscarOciosidadePorDiaSemana(req, res) {
+
+    var idEstacionamento = req.params.idEstacionamento;
+
+    dashboardEstrategicaModel
+        .ociosidadePorDiaSemana(idEstacionamento)
+        .then(function (resultado) {
+            res.status(200).json(resultado);
+        })
+        .catch(function (erro) {
+            console.log(erro);
+            res.status(500).json(erro);
+        });
+}
+
+module.exports = {
+    buscarEvolucaoOciosidade,
+    buscarOciosidadePorHorario,
+    buscarMaiorOciosidade,
+    buscarOciosidadePorDiaSemana,
+    buscarTempoMedioPermanencia
 };
