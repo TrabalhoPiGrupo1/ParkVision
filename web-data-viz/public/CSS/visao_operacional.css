@@ -511,3 +511,60 @@ a:hover {
 .modal-btn.salvar:hover {
   background: #1b3a5c;
 }
+
+.acoes-sidebar {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 16px;           
+  margin-top: auto;    
+  margin-bottom: 16px; 
+}
+
+.btn-suporte {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background-color: #3399ff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+  text-decoration: none;
+  transition: transform 0.2s ease, background-color 0.2s ease;
+}
+
+.btn-suporte:hover {
+  transform: scale(1.1);
+  background-color: #65b2ff;
+}
+
+.btn-suporte img {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+}
+
+.btn-sair {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background-color: #3399ff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+  text-decoration: none;
+  transition: transform 0.2s ease, background-color 0.2s ease;
+}
+
+.btn-sair:hover {
+  transform: scale(1.1);
+  background-color: #7ab4ff;
+}
+
+.btn-sair img {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+}

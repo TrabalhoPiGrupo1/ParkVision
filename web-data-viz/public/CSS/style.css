@@ -1010,3 +1010,31 @@ h2, h3 {
 .links a:hover {
     color: var(--amarelo);
 }
+
+.btn-suporte-fixo {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background-color: #3399ff;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+  text-decoration: none;
+  transition: transform 0.2s ease, background-color 0.2s ease;
+}
+
+.btn-suporte-fixo:hover {
+  transform: scale(1.1);
+  background-color: #65b2ff;
+}
+
+.btn-suporte-fixo img {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+}
