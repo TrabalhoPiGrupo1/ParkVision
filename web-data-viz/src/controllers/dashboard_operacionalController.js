@@ -3,11 +3,13 @@ var dashboardOperacionalModel = require("../models/dashboard_operacionalModel");
 // Garante que o id é um número inteiro - isIntenger
 function lerId(req, res) {
     var id = Number(req.params.idEstacionamento);
-    if (!Number.isInteger(id) || id <= 0) {
+    if (!Number.isInteger(id) || id <= 0) {                                                                       
         res.status(400).send("idEstacionamento inválido!");
         return null;
     }
     return id;
+
+
 }
 
 function ocupacaoAtual(req, res) {
