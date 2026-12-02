@@ -90,9 +90,9 @@
 
                 <div class="card">
                     <h3 class="card-titulo">Alertas</h3>
-                    <p class="card-texto-destaque">2 Alertas Registrados</p>
-                    <span class="card-subtexto">Dia: 04/12/2026</span>
-                    <p class="pequeno">Últimos 30 dias</p>
+                    <p class="card-texto-destaque" id="kpi_alertas">-- Alertas Registrados</p>
+                    <span class="card-subtexto" id="kpi_alertas_dia"></span>
+                    <p class="pequeno">Total do dia até o momento</p>
                 </div>
 
             </section>
@@ -131,67 +131,7 @@
                                     <th>Status / Horário</th>
                                 </tr>
                             </thead>
-                            <tbody>
-                                <tr>
-                                    <td>
-                                        <div class="alerta-bloco">
-                                            <span class="titulo-alerta">Estacionamento lotado</span>
-                                            <span class="desc-alerta">Ocupação atingiu 90% da capacidade
-                                                total</span>
-                                        </div>
-                                    </td>
-                                    <td>
-                                        <div class="horario-bloco">
-                                            <span class="status-badge verde">Normal</span>
-                                            <span class="hora-texto">20/10/2026 - 14:30</span>
-                                        </div>
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td>
-                                        <div class="alerta-bloco">
-                                            <span class="titulo-alerta">Ociosidade Silenciosa</span>
-                                            <span class="desc-alerta">Ocupação abaixo de 20%</span>
-                                        </div>
-                                    </td>
-                                    <td>
-                                        <div class="horario-bloco">
-                                            <span class="status-badge vermelho">Crítico</span>
-                                            <span class="hora-texto">20/10/2026 - 12:15</span>
-                                        </div>
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td>
-                                        <div class="alerta-bloco">
-                                            <span class="titulo-alerta">Permanência Excedida (Vaga A05)</span>
-                                            <span class="desc-alerta">Sensor ultrassônico com registro
-                                                anormal</span>
-                                        </div>
-                                    </td>
-                                    <td>
-                                        <div class="horario-bloco">
-                                            <span class="status-badge amarelo">Atenção</span>
-                                            <span class="hora-texto">20/10/2026 - 10:45</span>
-                                        </div>
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td>
-                                        <div class="alerta-bloco">
-                                            <span class="titulo-alerta">Operação Estabilizada</span>
-                                            <span class="desc-alerta">Fluxo de veículos e leitura de sensores
-                                                normalizados</span>
-                                        </div>
-                                    </td>
-                                    <td>
-                                        <div class="horario-bloco">
-                                            <span class="status-badge verde">Normal</span>
-                                            <span class="hora-texto">19/10/2026 - 08:00</span>
-                                        </div>
-                                    </td>
-                                </tr>
-                            </tbody>
+                            <tbody id="lista_alertas_recentes"></tbody>
                         </table>
                     </div>
 
@@ -489,6 +429,98 @@
         // ===== Carrega KPIs de faturamento =====
         carregarFaturamentoAtual();
         carregarFaturamento7Dias();
+
+
+
+        // ALERTA
+        var niveis = {
+            critico: { titulo: "Ociosidade Crítica", texto: "Ociosidade acima de 80%", badge: "vermelho", rotulo: "Crítico" },
+            atencao: { titulo: "Ociosidade em Atenção", texto: "Ociosidade entre 50% e 80%", badge: "amarelo", rotulo: "Atenção" },
+            normal: { titulo: "Ociosidade Normal", texto: "Ociosidade abaixo de 50%", badge: "verde", rotulo: "Normal" }
+        };
+
+        kpi_alertas_dia.textContent = "Dia: " + new Date().toLocaleDateString("pt-BR");
+
+        function formatarHora(data) {
+            return data.toLocaleDateString("pt-BR") + " - " + data.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+        }
+
+        function montarLinha(alerta) {
+            var nivel = niveis[alerta.nivel];
+
+            return `
+                <tr>
+                    <td>
+                        <div class="alerta-bloco">
+                            <span class="titulo-alerta">${nivel.titulo}</span>
+                            <span class="desc-alerta">${nivel.texto} (${alerta.ociosidade}% - ${alerta.vagasLivres} de ${alerta.totalVagas} vagas livres)</span>
+                        </div>
+                    </td>
+                    <td>
+                        <div class="horario-bloco">
+                            <span class="status-badge ${nivel.badge}">${nivel.rotulo}</span>
+                            <span class="hora-texto">${alerta.hora}</span>
+                        </div>
+                    </td>
+                </tr>`;
+        }
+
+        function obterAlertasRecentes() {
+            fetch(`/alertas/recentes/${ID_ESTACIONAMENTO}`, { cache: "no-store" })
+                .then(function (resposta) {
+                    if (resposta.status == 200) {
+                        resposta.json().then(function (registros) {
+                            lista_alertas_recentes.innerHTML = "";
+
+                            for (var i = 0; i < registros.length; i++) {
+                                var dados = JSON.parse(registros[i].descricao);
+
+                                if (niveis[dados.nivel] != undefined) {
+                                    dados.hora = formatarHora(new Date(registros[i].dt_alerta));
+                                    lista_alertas_recentes.innerHTML += montarLinha(dados);
+                                }
+                            }
+
+                            if (lista_alertas_recentes.innerHTML == "") {
+                                lista_alertas_recentes.innerHTML = '<tr><td colspan="2">Nenhum alerta registrado.</td></tr>';
+                            }
+                        });
+                    } else {
+                        lista_alertas_recentes.innerHTML = '<tr><td colspan="2">Erro ao carregar os alertas recentes.</td></tr>';
+                    }
+                })
+                .catch(function (erro) {
+                    console.error(`Erro ao obter os alertas recentes: ${erro.message}`);
+                });
+        }
+
+        function obterTotalAlertasHoje() {
+            fetch(`/alertas/total-hoje/${ID_ESTACIONAMENTO}`, { cache: "no-store" })
+                .then(function (resposta) {
+                    if (resposta.status == 200) {
+                        resposta.json().then(function (dados) {
+                            if (dados.totalAlertas == 1) {
+                                kpi_alertas.innerHTML = "1 Alerta Registrado";
+                            } else {
+                                kpi_alertas.innerHTML = dados.totalAlertas + " Alertas Registrados";
+                            }
+                        });
+                    } else {
+                        console.error("Erro ao obter o total de alertas do dia.");
+                    }
+                })
+                .catch(function (erro) {
+                    console.error(`Erro ao obter o total de alertas: ${erro.message}`);
+                });
+        }
+
+        function atualizacaoPeriodica() {
+            obterAlertasRecentes();
+            obterTotalAlertasHoje();
+            setTimeout(atualizacaoPeriodica, 5000);
+        }
+
+        atualizacaoPeriodica();
     </script>
 </body>
 

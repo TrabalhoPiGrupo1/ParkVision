@@ -1,0 +1,66 @@
+var database = require("../database/config");
+
+function buscarOciosidade(idEstacionamento) {
+    var instrucaoSql = `
+        SELECT
+            COUNT(*) AS total_vagas,
+            SUM(CASE WHEN sm.leitura_sensor = 0 THEN 1 ELSE 0 END) AS vagas_livres
+        FROM vaga v
+        JOIN sensor_medida sm ON sm.fk_vaga = v.id_vaga
+        WHERE v.fk_estacionamento = ${idEstacionamento}
+          AND sm.id_sensor_medida = (
+              SELECT MAX(id_sensor_medida)
+              FROM sensor_medida
+              WHERE fk_vaga = v.id_vaga
+          );
+    `;
+    console.log("Executando a instrução SQL: \n" + instrucaoSql);
+    return database.executar(instrucaoSql);
+}
+
+function buscarHistorico(idEstacionamento) {
+    var instrucaoSql = `
+        SELECT a.id_alerta, a.dt_alerta, a.descricao
+        FROM alerta a
+        JOIN sensor_medida sm ON sm.id_sensor_medida = a.fk_sensor_medida
+        JOIN vaga v ON v.id_vaga = sm.fk_vaga
+        WHERE v.fk_estacionamento = ${idEstacionamento}
+        ORDER BY a.dt_alerta DESC, a.id_alerta DESC
+        LIMIT 50;
+    `;
+    return database.executar(instrucaoSql);
+}
+
+function buscarRecentes(idEstacionamento, limite_linhas) {
+    var instrucaoSql = `
+        SELECT a.id_alerta, a.dt_alerta, a.descricao
+        FROM alerta a
+        JOIN sensor_medida sm ON sm.id_sensor_medida = a.fk_sensor_medida
+        JOIN vaga v ON v.id_vaga = sm.fk_vaga
+        WHERE v.fk_estacionamento = ${idEstacionamento}
+        ORDER BY a.dt_alerta DESC, a.id_alerta DESC
+        LIMIT ${limite_linhas};
+    `;
+    console.log("Executando a instrução SQL: \n" + instrucaoSql);
+    return database.executar(instrucaoSql);
+}
+
+function contarAlertasHoje(idEstacionamento) {
+    var instrucaoSql = `
+        SELECT COUNT(*) AS total_alertas
+        FROM alerta a
+        JOIN sensor_medida sm ON sm.id_sensor_medida = a.fk_sensor_medida
+        JOIN vaga v ON v.id_vaga = sm.fk_vaga
+        WHERE v.fk_estacionamento = ${idEstacionamento}
+          AND DATE(a.dt_alerta) = CURDATE();
+    `;
+    console.log("Executando a instrução SQL: \n" + instrucaoSql);
+    return database.executar(instrucaoSql);
+}
+
+module.exports = {
+    buscarOciosidade,
+    buscarHistorico,
+    buscarRecentes,
+    contarAlertasHoje
+};
