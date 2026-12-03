@@ -194,6 +194,153 @@
             window.location.href = destino;
         }
 
+<<<<<<< Updated upstream
+=======
+        const idSalvo = Number(sessionStorage.ID_ESTACIONAMENTO);
+        const ID_ESTACIONAMENTO = Number.isInteger(idSalvo) && idSalvo > 0 ? idSalvo : 1;
+
+        const hoje = new Date().toLocaleDateString('pt-BR');
+        const elDia = document.getElementById('diaOcupacao');
+        const elData = document.getElementById('dataCabecalho');
+        if (elDia) elDia.innerText = 'Dia: ' + hoje;
+        if (elData) elData.innerText = hoje;
+
+        // ===== KPI de faturamento / meta =====
+        const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
+            'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+
+        let faturamentoAtual = 0;
+        let valMetaFaturamento = null;
+        let valMinimoEsperado = null;
+
+
+        function formatarBRL(valor) {
+            return 'R$ ' + Number(valor).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        function atualizarKpiMeta(valorMeta, percentualMeta) {
+            const temMeta = Number.isFinite(valorMeta) && valorMeta > 0;
+            const temPercentual = Number.isFinite(percentualMeta);
+
+            document.getElementById('faturamentoAtual').textContent = formatarBRL(faturamentoAtual);
+            document.getElementById('metaFaturamento').textContent = temMeta ? formatarBRL(valorMeta) : 'R$--';
+
+            if (!temMeta || !temPercentual) {
+                document.getElementById('faturamentoPercentual').textContent =
+                    '-- (Mínimo esperado: --)';
+                return;
+            }
+
+            const percentual = (faturamentoAtual / valorMeta) * 100;
+            document.getElementById('faturamentoPercentual').textContent =
+                percentual.toFixed(0) + '% (Mínimo esperado: ' + percentualMeta + '%)';
+        }
+
+        function carregarMetaSalva() {
+            fetch(`/dash_operacional/meta/${ID_ESTACIONAMENTO}`)
+                .then(resp => {
+                    if (!resp.ok) throw new Error('Status ' + resp.status);
+                    return resp.json();
+                })
+                .then(dados => {
+                    const meta = Number(dados.meta_faturamento);
+                    const percentual = Number(dados.percentual_meta);
+
+                    if (!(meta > 0)) return;
+
+                    valMetaFaturamento = meta;
+                    valMinimoEsperado = percentual;
+
+                    document.getElementById('metaFaturamento').textContent = formatarBRL(meta);
+                    document.getElementById('faturamentoPercentual').textContent =
+                        ((faturamentoAtual / meta) * 100).toFixed(0) + '% (Mínimo esperado: ' + percentual + '%)';
+                })
+                .catch(erro => console.error('Erro ao carregar meta:', erro));
+        }
+
+        function carregarFaturamentoAtual() {
+            fetch(`/dash_operacional/faturamento-atual/${ID_ESTACIONAMENTO}`)
+                .then(resp => {
+                    if (!resp.ok) throw new Error('Status ' + resp.status);
+                    return resp.json();
+                })
+                .then(dados => {
+                    console.log('faturamento-atual:', dados);
+                    faturamentoAtual = Number(dados.faturamento_atual) || 0;
+
+                    const nomeMes = MESES[Number(dados.mes) - 1] || '--';
+                    document.getElementById('mesFaturamento').textContent = nomeMes;
+                    document.getElementById('mesModalMeta').textContent = nomeMes;
+
+                    atualizarKpiMeta(valMetaFaturamento, valMinimoEsperado);
+                })
+                .catch(erro => console.error('Erro ao carregar faturamento atual:', erro));
+        }
+
+        function abrirModalMeta() {
+            document.getElementById('inputMeta').value = valMetaFaturamento ?? '';
+            document.getElementById('inputPercentual').value = valMinimoEsperado ?? '';
+            document.getElementById('modalMeta').classList.add('aberto');
+            document.getElementById('inputMeta').focus();
+        }
+
+        function fecharModalMeta() {
+            document.getElementById('modalMeta').classList.remove('aberto');
+        }
+
+        function salvarMeta() {
+            const inputMeta = document.getElementById('inputMeta');
+            const inputPercentual = document.getElementById('inputPercentual');
+            const valor = parseFloat(inputMeta.value);
+            const percentual = parseFloat(inputPercentual.value);
+            if (isNaN(valor) || valor < 0 || isNaN(percentual) || percentual < 0 || percentual > 100) {
+                if (isNaN(valor) || valor < 0) inputMeta.focus();
+                else inputPercentual.focus();
+                return;
+            }
+
+            fetch(`/dash_operacional/meta/${ID_ESTACIONAMENTO}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ meta: valor, percentual: percentual })
+            })
+                .then(resp => {
+                    if (!resp.ok) throw new Error('Status ' + resp.status);
+                    return resp.json();
+                })
+                .then(dados => {
+                    valMetaFaturamento = dados.meta;
+                    valMinimoEsperado = dados.percentual;
+
+                    if (dados.meta > 0) {
+                        document.getElementById('metaFaturamento').textContent = formatarBRL(dados.meta);
+                        document.getElementById('faturamentoPercentual').textContent =
+                            ((faturamentoAtual / dados.meta) * 100).toFixed(0) + '% (Mínimo esperado: ' + dados.percentual + '%)';
+                    } else {
+                        document.getElementById('metaFaturamento').textContent = 'R$--';
+                        document.getElementById('faturamentoPercentual').textContent = '-- (Mínimo esperado: --)';
+                    }
+                    fecharModalMeta();
+                })
+                .catch(erro => {
+                    console.error('Erro ao salvar meta:', erro);
+                    alert('Não foi possível salvar a meta.');
+                });
+        }
+
+        document.getElementById('modalMeta').addEventListener('click', function (e) {
+            if (e.target === this) fecharModalMeta();
+        });
+
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') fecharModalMeta();
+        });
+
+        carregarMetaSalva();
+        atualizarKpiMeta(valMetaFaturamento, valMinimoEsperado);
+
+        // ===== KPI: Ocupação atual (donut) =====
+>>>>>>> Stashed changes
         const ctxOcupacao = document.getElementById('grafOcupacao').getContext('2d');
         new Chart(ctxOcupacao, {
             type: 'doughnut',

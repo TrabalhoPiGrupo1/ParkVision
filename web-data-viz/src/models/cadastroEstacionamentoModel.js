@@ -24,8 +24,13 @@ async function cadastrar({ nome, rua, bairro, cep, fkEmpresa }) {
     // 2º: insere o estacionamento usando o id do endereço recém-criado
     const [estacionamento] = await conexao.execute(
       `INSERT INTO estacionamento
+<<<<<<< Updated upstream
          (nome, status_estacionamento, dt_cadastro, fk_endereco, fk_empresa)
        VALUES (?, 'ativo', CURDATE(), ?, ?)`,
+=======
+     (nome, status_estacionamento, dt_cadastro, fk_endereco, fk_empresa, tarifa)
+   VALUES (?, 'ativo', CURDATE(), ?, ?, 0.00)`,
+>>>>>>> Stashed changes
       [nome, endereco.insertId, fkEmpresa]
     );
 

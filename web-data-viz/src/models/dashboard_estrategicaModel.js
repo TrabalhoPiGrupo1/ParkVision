@@ -1,6 +1,27 @@
 var database = require("../database/config");
 
+<<<<<<< Updated upstream
 function obterOciosidadeMedia(idEstacionamento) {
+=======
+function tarifa(idEstacionamento) {
+    var instrucaoSql = `
+      SELECT tarifa 
+      FROM estacionamento WHERE id_estacionamento = ${idEstacionamento}
+    `;
+    return database.executar(instrucaoSql);
+}
+
+function atualizarTarifa(idEstacionamento, valor) {
+    var instrucaoSql = `
+      UPDATE estacionamento
+      SET tarifa = ${valor}
+      WHERE id_estacionamento = ${idEstacionamento};
+    `;
+    return database.executar(instrucaoSql);
+}
+
+function ociosidadeMedia(idEstacionamento) {
+>>>>>>> Stashed changes
     var instrucaoSql = `
         SELECT 
             COUNT(DISTINCT v.id_vaga) AS total_vagas,
@@ -39,6 +60,16 @@ function obterOciosidadePorHorario(idEstacionamento) {
 }
 
 module.exports = {
+<<<<<<< Updated upstream
     obterOciosidadeMedia,
     obterOciosidadePorHorario
+=======
+    tarifa,
+    atualizarTarifa,
+    ociosidadeMedia,
+    ociosidadePorHorario,
+    evolucaoOciosidade,
+    ociosidadePorDiaSemana,
+    tempoMedioPermanencia
+>>>>>>> Stashed changes
 };

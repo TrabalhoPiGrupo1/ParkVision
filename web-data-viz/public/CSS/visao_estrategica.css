@@ -269,3 +269,66 @@ a:hover {
   margin: 8px 0 20px;
 }
 
+<<<<<<< Updated upstream
+=======
+/* Botão de suporte */
+.btn-suporte {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background-color: #3399ff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+  text-decoration: none;
+  transition: transform 0.2s ease, background-color 0.2s ease;
+}
+
+.btn-suporte:hover {
+  transform: scale(1.1);
+  background-color: #65b2ff;
+}
+
+.btn-suporte img {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+}
+
+/* Botão de sair */
+.btn-sair {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background-color: #3399ff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+  text-decoration: none;
+  transition: transform 0.2s ease, background-color 0.2s ease;
+}
+
+.btn-sair:hover {
+  transform: scale(1.1);
+  background-color: #7ab4ff;
+}
+
+.btn-sair img {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+}
+
+.tarifa_toda {
+  color: #3399ff;
+  text-decoration: underline;
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.tarifa_toda:hover {
+  color: #1b3a5c;
+}
+>>>>>>> Stashed changes

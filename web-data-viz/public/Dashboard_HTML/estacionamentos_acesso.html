@@ -70,47 +70,53 @@
 
 
   <script>
-  const idUsuario = sessionStorage.ID_USUARIO;
+    const idUsuario = sessionStorage.ID_USUARIO;
 
-  if (!idUsuario) {
-    window.location = "../login.html";
-  }
+    if (!idUsuario) {
+      window.location = "../login.html";
+    }
 
-  function listarEstacionamentos() {
-    fetch(`/cadastroEstacionamento/listar/${idUsuario}`)
-      .then(resposta => resposta.json())
-      .then(estacionamentos => {
+    function listarEstacionamentos() {
+      fetch(`/cadastroEstacionamento/listar/${idUsuario}`)
+        .then(resposta => resposta.json())
+        .then(estacionamentos => {
 
-        estacionamentos.forEach(est => {
-          const posicao = lista_cards.children.length + 1;
+          estacionamentos.forEach(est => {
+            const posicao = lista_cards.children.length + 1;
 
-          const link = document.createElement("a");
-          link.href = `./visao_estrategica.html?id=${est.id_estacionamento}`;
-          link.className = "card-link";
+            const link = document.createElement("a");
+            link.href = `./visao_estrategica.html?id=${est.id_estacionamento}`;
+            link.className = "card-link";
 
-          const card = document.createElement("div");
-          card.className = "card";
+            link.addEventListener("click", function () {
+            sessionStorage.ID_ESTACIONAMENTO = est.id_estacionamento;
+            sessionStorage.NOME_ESTACIONAMENTO = est.nome;
+          });
+            
 
-          const numero = document.createElement("span");
-          numero.className = "card-numero";
-          numero.textContent = `Estacionamento n ${String(posicao).padStart(2, "0")}`;
+            const card = document.createElement("div");
+            card.className = "card";
 
-          const titulo = document.createElement("h2");
-          titulo.textContent = est.nome;
+            const numero = document.createElement("span");
+            numero.className = "card-numero";
+            numero.textContent = `Estacionamento n ${String(posicao).padStart(2, "0")}`;
 
-          const data = document.createElement("p");
-          data.textContent = `Cadastrado em: ${est.dt_cadastro}`;
+            const titulo = document.createElement("h2");
+            titulo.textContent = est.nome;
 
-          card.append(numero, titulo, data);
-          link.appendChild(card);
-          lista_cards.appendChild(link);
-        });
-      })
-      .catch(erro => console.error("#ERRO:", erro));   // <- essa é a linha
-  }
+            const data = document.createElement("p");
+            data.textContent = `Cadastrado em: ${est.dt_cadastro}`;
 
-  listarEstacionamentos();
-</script>
+            card.append(numero, titulo, data);
+            link.appendChild(card);
+            lista_cards.appendChild(link);
+          });
+        })
+        .catch(erro => console.error("#ERRO:", erro));   // <- essa é a linha
+    }
+
+    listarEstacionamentos();
+  </script>
 
 </body>
 
