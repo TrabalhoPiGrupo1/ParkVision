@@ -11,9 +11,11 @@ function autenticar(req, res) {
     } else {
         usuarioModel.autenticar(email, senha)
             .then(function (resultadoAutenticar) {
+                console.log("Resultado autenticar:", resultadoAutenticar);
                 if (resultadoAutenticar.length == 1) {
+                    // Retornar o campo id_usuario (nome usado pelo front-end)
                     res.json({
-                        id: resultadoAutenticar[0].id_funcionario_usuario,
+                        id_usuario: resultadoAutenticar[0].id_usuario,
                         nome: resultadoAutenticar[0].nome,
                         email: resultadoAutenticar[0].email,
                         codigoValidacao: resultadoAutenticar[0].UsuarioId

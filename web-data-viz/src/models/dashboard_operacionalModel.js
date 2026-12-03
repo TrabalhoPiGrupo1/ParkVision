@@ -28,7 +28,7 @@ function ocupacaoPorHorario(idEstacionamento) {
         FROM sensor_medida sm
         JOIN vaga v ON v.id_vaga = sm.fk_vaga
         WHERE v.fk_estacionamento = ${idEstacionamento}
-          AND DATE(sm.dt_hora_leitura) = CURDATE()
+          AND DATE(sm.dt_hora_leitura) = '2026-11-30'
           AND HOUR(sm.dt_hora_leitura) BETWEEN 8 AND 21
         GROUP BY hora
         ORDER BY hora;
@@ -61,10 +61,11 @@ function faturamentoAtual(idEstacionamento) {
             MONTH(CURDATE()) AS mes,
             YEAR(CURDATE()) AS ano,
             COALESCE(ROUND(SUM(
-                TIMESTAMPDIFF(SECOND, t.dt_hora_leitura, t.proxima_leitura) / 3600 * 10.00
+                TIMESTAMPDIFF(SECOND, t.dt_hora_leitura, t.proxima_leitura) / 3600 * e.tarifa
             ), 2), 0) AS faturamento_atual
         FROM (${subconsultaOcupacao(idEstacionamento)}) t
         JOIN vaga v ON v.id_vaga = t.fk_vaga
+        JOIN estacionamento e ON e.id_estacionamento = v.fk_estacionamento
         WHERE t.leitura_sensor = 1
           AND t.proxima_leitura IS NOT NULL
           AND t.dt_hora_leitura >= DATE_FORMAT(CURDATE(), '%Y-%m-01')
@@ -73,25 +74,56 @@ function faturamentoAtual(idEstacionamento) {
     return database.executar(instrucaoSql);
 }
 
-// Gráfico: faturamento estimado de cada um dos últimos 7 dias
+
 function faturamentoUltimos7Dias(idEstacionamento) {
     var instrucaoSql = `
+        WITH leituras AS (
+            SELECT
+                sm.fk_vaga,
+                sm.leitura_sensor,
+                sm.dt_hora_leitura,
+                LEAD(sm.dt_hora_leitura) OVER (
+                    PARTITION BY sm.fk_vaga
+                    ORDER BY sm.dt_hora_leitura, sm.id_sensor_medida
+                ) AS proxima_leitura
+            FROM sensor_medida sm
+            JOIN vaga v ON v.id_vaga = sm.fk_vaga
+            WHERE v.fk_estacionamento = ${idEstacionamento}
+        )
+
         SELECT
-            DATE_FORMAT(t.dt_hora_leitura, '%Y-%m-%d') AS data,
-            ROUND(SUM(
-                TIMESTAMPDIFF(SECOND, t.dt_hora_leitura, t.proxima_leitura) / 3600 * 10.00
-            ), 2) AS faturamento
-        FROM (${subconsultaOcupacao(idEstacionamento)}) t
-        JOIN vaga v ON v.id_vaga = t.fk_vaga
-        WHERE t.leitura_sensor = 1
-          AND t.proxima_leitura IS NOT NULL
-          AND t.dt_hora_leitura >= DATE_SUB(CURDATE(), INTERVAL 6 DAY)
-          AND t.dt_hora_leitura < CURDATE() + INTERVAL 1 DAY
-        GROUP BY DATE(t.dt_hora_leitura)
+            DATE(l.dt_hora_leitura) AS data,
+            ROUND(
+                SUM(
+                    TIMESTAMPDIFF(
+                        SECOND,
+                        l.dt_hora_leitura,
+                        LEAST(
+                            l.proxima_leitura,
+                            DATE(l.dt_hora_leitura) + INTERVAL 1 DAY
+                        )
+                    ) / 3600 * e.tarifa
+                ), 2
+            ) AS faturamento
+
+        FROM leituras l
+        JOIN vaga v ON v.id_vaga = l.fk_vaga
+        JOIN estacionamento e
+            ON e.id_estacionamento = v.fk_estacionamento
+
+        WHERE l.leitura_sensor = 1
+          AND l.proxima_leitura IS NOT NULL
+          AND l.proxima_leitura > l.dt_hora_leitura
+          AND l.dt_hora_leitura >= DATE_SUB(CURDATE(), INTERVAL 6 DAY)
+          AND l.dt_hora_leitura < CURDATE() + INTERVAL 1 DAY
+
+        GROUP BY DATE(l.dt_hora_leitura)
         ORDER BY data;
     `;
+
     return database.executar(instrucaoSql);
 }
+
 
 function meta(idEstacionamento) {
     var instrucaoSql = `

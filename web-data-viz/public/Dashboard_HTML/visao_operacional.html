@@ -63,7 +63,8 @@
 
                     <div class="data-tarifa">
                         <p>Data: <span id="dataCabecalho"></span></p>
-                        <p class="tarifa-link">Tarifa: <b id="tarifa_valor" onclick="alterarTarifa()" title="Clique para alterar">--</b> Hora</p>
+                        <p class="tarifa-link">Tarifa: <b id="tarifa_valor" onclick="alterarTarifa()"
+                                title="Clique para alterar">--</b> Hora</p>
                     </div>
                 </div>
             </header>
@@ -318,12 +319,12 @@
 
         // ===== KPI: Ocupação atual (donut) =====
         const ctxOcupacao = document.getElementById('grafOcupacao').getContext('2d');
-        new Chart(ctxOcupacao, {
+        const graficoOcupacao = new Chart(ctxOcupacao, {
             type: 'doughnut',
             data: {
                 labels: ['Ocupado', 'Ocioso'],
                 datasets: [{
-                    data: [65, 35],
+                    data: [],
                     backgroundColor: ['#3399ff', '#1b3a5c'],
                     borderWidth: 0
                 }]
@@ -332,24 +333,41 @@
                 responsive: true,
                 maintainAspectRatio: false,
                 plugins: {
-                    legend: {
-                        position: 'right',
-                        labels: { boxWidth: 10, font: { family: 'Inter' } }
-                    }
+                    legend: { position: 'right', labels: { boxWidth: 10, font: { family: 'Inter' } } },
+                    tooltip: { callbacks: { label: c => `${c.label}: ${c.parsed} vagas` } }
                 },
                 cutout: '50%'
             }
         });
 
+        function carregarOcupacaoAtual() {
+            fetch(`/dash_operacional/ocupacao-atual/${ID_ESTACIONAMENTO}`, { cache: 'no-store' })
+                .then(resp => {
+                    if (!resp.ok) throw new Error('Status ' + resp.status);
+                    return resp.json();
+                })
+                .then(dados => {
+                    console.log('ocupacao-atual:', dados);
+                    const total = Number(dados.total_vagas) || 0;
+                    const ocupadas = Number(dados.vagas_ocupadas) || 0;
+
+                    // vaga sem nenhuma leitura conta como livre
+                    graficoOcupacao.data.datasets[0].data = [ocupadas, total - ocupadas];
+                    graficoOcupacao.update();
+                })
+                .catch(erro => console.error('Erro ao carregar ocupação atual:', erro));
+        }
+
         // ===== Gráfico: Ocupação ao longo do dia (linha) =====
+        const HORAS = [8, 10, 12, 14, 16, 18, 20];
         const ctxLinha = document.getElementById('graficoLinha').getContext('2d');
-        new Chart(ctxLinha, {
+        const graficoLinha = new Chart(ctxLinha, {
             type: 'line',
             data: {
-                labels: ['08h', '10h', '12h', '14h', '16h', '18h', '20h'],
+                labels: HORAS.map(h => String(h).padStart(2, '0') + 'h'),
                 datasets: [{
                     label: 'Ocupação',
-                    data: [20, 35, 55, 75, 90, 45, 20],
+                    data: [],
                     borderColor: '#3399ff',
                     backgroundColor: 'rgba(51, 153, 255, 0.1)',
                     tension: 0.3,
@@ -363,16 +381,35 @@
                 maintainAspectRatio: false,
                 plugins: { legend: { display: false } },
                 scales: {
-                    y: {
-                        min: 0,
-                        max: 100,
-                        ticks: { callback: v => v + '%' },
-                        grid: { color: '#eef2f7' }
-                    },
+                    y: { min: 0, max: 100, ticks: { callback: v => v + '%' }, grid: { color: '#eef2f7' } },
                     x: { grid: { display: false } }
                 }
             }
         });
+
+        function carregarOcupacaoPorHorario() {
+            fetch(`/dash_operacional/ocupacao-por-horario/${ID_ESTACIONAMENTO}`, { cache: 'no-store' })
+                .then(resp => {
+                    if (!resp.ok) throw new Error('Status ' + resp.status);
+                    return resp.json();
+                })
+                .then(linhas => {
+                    console.log('ocupacao-por-horario:', linhas);
+                    graficoLinha.data.datasets[0].data = HORAS.map(h => {
+                        const linha = linhas.find(l => Number(l.hora) === h);
+                        return linha ? Number(linha.percentual_ocupacao) : null;
+                    });
+                    graficoLinha.update();
+                })
+                .catch(erro => console.error('Erro ao carregar ocupação por horário:', erro));
+        }
+
+        carregarOcupacaoAtual();
+        carregarOcupacaoPorHorario();
+        setInterval(() => {
+            carregarOcupacaoAtual();
+            carregarOcupacaoPorHorario();
+        }, 5000);
 
         // ===== Gráfico: faturamento estimado dos últimos 7 dias =====
         const ctxBarras = document.getElementById('graficoBarras').getContext('2d');
@@ -401,19 +438,13 @@
                 },
                 scales: {
                     y: {
-                        min: 0,
-                        max: 2000,
                         beginAtZero: true,
                         border: { display: false },
                         grid: { color: '#e5e9f0' },
                         ticks: {
                             color: '#555',
                             font: { family: 'Inter', size: 12 },
-                            callback: value => 'R$ ' + Number(value).toLocaleString('pt-BR', { maximumFractionDigits: 0 })
-                        },
-                        afterBuildTicks: axis => {
-                            axis.ticks = [0, 300, 600, 900, 1200, 1500, 1800, 2000]
-                                .map(value => ({ value: value }));
+                            callback: value => 'R$ ' + Number(value).toLocaleString('pt-BR')
                         }
                     },
                     x: {
@@ -519,6 +550,16 @@
         carregarTarifa();
         carregarFaturamentoAtual();
         carregarFaturamento7Dias();
+
+        // ===== Carrega KPIs de faturamento =====
+carregarTarifa();
+carregarFaturamentoAtual();
+carregarFaturamento7Dias();
+
+// Atualiza o gráfico de faturamento a cada 30 segundos
+setInterval(() => {
+    carregarFaturamento7Dias();
+}, 30000);
 
 
 

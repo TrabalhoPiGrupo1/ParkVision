@@ -36,7 +36,9 @@ exports.cadastrar = async (req, res) => {
 
 exports.listar = async (req, res) => {
   try {
+    console.log("Listando estacionamentos para idUsuario:", req.params.idUsuario);
     const estacionamentos = await cadastroEstacionamento.listarPorUsuario(req.params.idUsuario);
+    console.log(`Encontrados ${estacionamentos.length} estacionamentos`);
     return res.status(200).json(estacionamentos);
   } catch (err) {
     console.error(err);
