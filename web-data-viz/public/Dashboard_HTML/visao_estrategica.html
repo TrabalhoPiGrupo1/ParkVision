@@ -27,11 +27,9 @@
         <img src="../Assets/Icons/logo_amarelo.png" alt="ParkVision">
       </h1>
 
-      <p class="saudacao">Olá, Usuário!</p>
+      <p class="saudacao" id="saudacao"></p>
 
-      <div class="estacionamento-atual">
-        Estacionamento Morumbi
-      </div>
+      <div class="estacionamento-atual" id="nome_estacionamento"></div>
 
       <nav>
 
@@ -87,7 +85,9 @@
           </select>
 
           <div class="data-tarifa">
-            <p>Tarifa: <b>R$15,00</b> Hora</p>
+           <p>Data: <span id="dataCabecalho"></span></p>
+            <p class="tarifa-link">Tarifa: <b id="tarifa_valor"  onclick="alterarTarifa()"
+                title="Clique para alterar">--</b> Hora</p>
           </div>
 
         </div>
@@ -200,8 +200,96 @@
     // TROCAR DASHBOARD
     // =====================================================
 
+    var nomeUsuario = sessionStorage.NOME_USUARIO;
+
+        if (nomeUsuario) {
+            document.getElementById('saudacao').textContent = `Olá, ${nomeUsuario}`;
+        }
+
+    var nomeEstacionamento = sessionStorage.NOME_ESTACIONAMENTO;
+
+    if (nomeEstacionamento) {
+      document.getElementById("nome_estacionamento").textContent = nomeEstacionamento;
+    }
+
     function trocarDashboard(destino) {
       window.location.href = destino;
+    }
+
+        const hoje = new Date().toLocaleDateString('pt-BR');
+        const elDia = document.getElementById('diaOcupacao');
+        const elData = document.getElementById('dataCabecalho');
+        if (elDia) elDia.innerText = 'Dia: ' + hoje;
+        if (elData) elData.innerText = hoje;
+
+    // =====================================================
+    // TARIFA
+    // =====================================================
+
+    var tarifaNumero = 0;
+
+    function BuscarTarifa() {
+
+      buscarJson(
+        baseApi + "/tarifa/" + idEstacionamento
+      )
+
+        .then(function (dados) {
+
+          tarifaNumero = Number(dados.tarifa);
+          document.getElementById("tarifa_valor").textContent = formatarMoeda(tarifaNumero);
+
+        })
+
+        .catch(function (erro) {
+
+          console.error(
+            "Erro ao carregar a tarifa",
+            erro
+          );
+
+        });
+    }
+
+    function alterarTarifa() {
+      var resposta = prompt(
+        "Digite a nova tarifa por hora (ex: 12,50):",
+        String(tarifaNumero).replace(".", ",")
+      );
+
+      // clicou em Cancelar
+      if (resposta === null) {
+        return;
+      }
+
+      // aceita vírgula ou ponto
+      var novaTarifa = Number(resposta.trim().replace(",", "."));
+
+      if (resposta.trim() === "" || isNaN(novaTarifa) || novaTarifa < 0 || novaTarifa > 999.99) {
+        alert("Tarifa inválida! Digite um valor entre 0 e 999,99.");
+        return;
+      }
+
+      fetch(baseApi + "/tarifa/" + idEstacionamento, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ tarifa: novaTarifa })
+      })
+        .then(function (resposta) {
+          if (!resposta.ok) {
+            throw new Error("Erro HTTP " + resposta.status);
+          }
+          return resposta.json();
+        })
+        .then(function (dados) {
+          tarifaNumero = Number(dados.tarifa);
+          document.getElementById("tarifa_valor").textContent = formatarMoeda(tarifaNumero);
+          alert("Tarifa atualizada!");
+        })
+        .catch(function (erro) {
+          console.error("Erro ao salvar tarifa:", erro);
+          alert("Não foi possível salvar a tarifa.");
+        });
     }
 
     // =====================================================
@@ -793,6 +881,8 @@
     // =====================================================
 
     window.addEventListener("load", function () {
+
+      BuscarTarifa();
 
       atualizarKpiTempoMedio();
 

@@ -20,8 +20,8 @@
     <div class="layout">
         <aside class="sidebar">
             <h1 class="logo"><img src="../Assets/Icons/logo_amarelo.png" alt="ParkVision"></h1>
-            <p class="saudacao">Olá, Usuário!</p>
-            <div class="estacionamento-atual">Estacionamento Morumbi</div>
+            <p class="saudacao" id="saudacao">Olá, Usuário!</p>
+            <div class="estacionamento-atual" id="nome_estacionamento"></div>
             <nav>
 
                 <div class="nav-item">
@@ -63,7 +63,7 @@
 
                     <div class="data-tarifa">
                         <p>Data: <span id="dataCabecalho"></span></p>
-                        <p>Tarifa: <b>R$10,00</b> Hora</p>
+                        <p class="tarifa-link">Tarifa: <b id="tarifa_valor" onclick="alterarTarifa()" title="Clique para alterar">--</b> Hora</p>
                     </div>
                 </div>
             </header>
@@ -162,6 +162,17 @@
             window.location.href = destino;
         }
 
+        // ===== Nome do usuário e do estacionamento =====
+        const nomeUsuario = sessionStorage.NOME_USUARIO;
+        if (nomeUsuario) {
+            document.getElementById('saudacao').textContent = `Olá, ${nomeUsuario}`;
+        }
+
+        const nomeEstacionamento = sessionStorage.NOME_ESTACIONAMENTO;
+        if (nomeEstacionamento) {
+            document.getElementById('nome_estacionamento').textContent = nomeEstacionamento;
+        }
+
         const idSalvo = Number(sessionStorage.ID_ESTACIONAMENTO);
         const ID_ESTACIONAMENTO = Number.isInteger(idSalvo) && idSalvo > 0 ? idSalvo : 1;
 
@@ -179,8 +190,6 @@
         let valMetaFaturamento = null;
         let valMinimoEsperado = null;
 
-        const ID_USUARIO = sessionStorage.ID_USUARIO ? sessionStorage.ID_USUARIO : null;
-        const CHAVE_META = ID_USUARIO ? ('parkvision_meta_' + ID_USUARIO + '_' + ID_ESTACIONAMENTO) : null;
 
         function formatarBRL(valor) {
             return 'R$ ' + Number(valor).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -205,16 +214,25 @@
         }
 
         function carregarMetaSalva() {
-            try {
-                if (!CHAVE_META) return; // não carrega se não houver usuário logado
-                const salvo = JSON.parse(sessionStorage.getItem(CHAVE_META) || 'null');
-                if (salvo && Number.isFinite(salvo.meta) && Number.isFinite(salvo.percentual)) {
-                    valMetaFaturamento = salvo.meta;
-                    valMinimoEsperado = salvo.percentual;
-                }
-            } catch (erro) {
-                console.error('Erro ao carregar meta salva:', erro);
-            }
+            fetch(`/dash_operacional/meta/${ID_ESTACIONAMENTO}`)
+                .then(resp => {
+                    if (!resp.ok) throw new Error('Status ' + resp.status);
+                    return resp.json();
+                })
+                .then(dados => {
+                    const meta = Number(dados.meta_faturamento);
+                    const percentual = Number(dados.percentual_meta);
+
+                    if (!(meta > 0)) return;
+
+                    valMetaFaturamento = meta;
+                    valMinimoEsperado = percentual;
+
+                    document.getElementById('metaFaturamento').textContent = formatarBRL(meta);
+                    document.getElementById('faturamentoPercentual').textContent =
+                        ((faturamentoAtual / meta) * 100).toFixed(0) + '% (Mínimo esperado: ' + percentual + '%)';
+                })
+                .catch(erro => console.error('Erro ao carregar meta:', erro));
         }
 
         function carregarFaturamentoAtual() {
@@ -257,16 +275,34 @@
                 else inputPercentual.focus();
                 return;
             }
-            if (!CHAVE_META) {
-                alert('Você precisa estar logado para salvar a meta. Faça login e tente novamente.');
-                return;
-            }
 
-            valMetaFaturamento = valor;
-            valMinimoEsperado = percentual;
-            sessionStorage.setItem(CHAVE_META, JSON.stringify({ meta: valor, percentual: percentual }));
-            atualizarKpiMeta(valor, percentual);
-            fecharModalMeta();
+            fetch(`/dash_operacional/meta/${ID_ESTACIONAMENTO}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ meta: valor, percentual: percentual })
+            })
+                .then(resp => {
+                    if (!resp.ok) throw new Error('Status ' + resp.status);
+                    return resp.json();
+                })
+                .then(dados => {
+                    valMetaFaturamento = dados.meta;
+                    valMinimoEsperado = dados.percentual;
+
+                    if (dados.meta > 0) {
+                        document.getElementById('metaFaturamento').textContent = formatarBRL(dados.meta);
+                        document.getElementById('faturamentoPercentual').textContent =
+                            ((faturamentoAtual / dados.meta) * 100).toFixed(0) + '% (Mínimo esperado: ' + dados.percentual + '%)';
+                    } else {
+                        document.getElementById('metaFaturamento').textContent = 'R$--';
+                        document.getElementById('faturamentoPercentual').textContent = '-- (Mínimo esperado: --)';
+                    }
+                    fecharModalMeta();
+                })
+                .catch(erro => {
+                    console.error('Erro ao salvar meta:', erro);
+                    alert('Não foi possível salvar a meta.');
+                });
         }
 
         document.getElementById('modalMeta').addEventListener('click', function (e) {
@@ -426,7 +462,61 @@
                 .catch(erro => console.error('Erro ao carregar faturamento dos últimos 7 dias:', erro));
         }
 
+        // ===== Tarifa (lê e altera no banco) =====
+        let tarifaNumero = 0;
+
+        function carregarTarifa() {
+            fetch(`/dashboard_estrategica/tarifa/${ID_ESTACIONAMENTO}`)
+                .then(resp => {
+                    if (!resp.ok) throw new Error('Status ' + resp.status);
+                    return resp.json();
+                })
+                .then(dados => {
+                    tarifaNumero = Number(dados.tarifa);
+                    document.getElementById('tarifa_valor').textContent = formatarBRL(tarifaNumero);
+                })
+                .catch(erro => console.error('Erro ao carregar tarifa:', erro));
+        }
+
+        function alterarTarifa() {
+            const resposta = prompt(
+                'Digite a nova tarifa por hora (ex: 12,50):',
+                String(tarifaNumero).replace('.', ',')
+            );
+
+            // clicou em Cancelar
+            if (resposta === null) return;
+
+            // aceita vírgula ou ponto
+            const novaTarifa = Number(resposta.trim().replace(',', '.'));
+
+            if (resposta.trim() === '' || isNaN(novaTarifa) || novaTarifa < 0 || novaTarifa > 999.99) {
+                alert('Tarifa inválida! Digite um valor entre 0 e 999,99.');
+                return;
+            }
+
+            fetch(`/dashboard_estrategica/tarifa/${ID_ESTACIONAMENTO}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ tarifa: novaTarifa })
+            })
+                .then(resp => {
+                    if (!resp.ok) throw new Error('Status ' + resp.status);
+                    return resp.json();
+                })
+                .then(dados => {
+                    tarifaNumero = Number(dados.tarifa);
+                    document.getElementById('tarifa_valor').textContent = formatarBRL(tarifaNumero);
+                    alert('Tarifa atualizada!');
+                })
+                .catch(erro => {
+                    console.error('Erro ao salvar tarifa:', erro);
+                    alert('Não foi possível salvar a tarifa.');
+                });
+        }
+
         // ===== Carrega KPIs de faturamento =====
+        carregarTarifa();
         carregarFaturamentoAtual();
         carregarFaturamento7Dias();
 
@@ -465,6 +555,22 @@
                 </tr>`;
         }
 
+        function lerDescricao(texto) {
+            try {
+                return JSON.parse(texto);
+            } catch (erro) {
+                return null;
+            }
+        }
+
+        // consulta a ociosidade: o servidor grava o alerta na tabela quando o nível muda
+        function verificarOciosidade() {
+            return fetch(`/alertas/ociosidade/${ID_ESTACIONAMENTO}`, { cache: "no-store" })
+                .catch(function (erro) {
+                    console.error(`Erro ao verificar a ociosidade: ${erro.message}`);
+                });
+        }
+
         function obterAlertasRecentes() {
             fetch(`/alertas/recentes/${ID_ESTACIONAMENTO}`, { cache: "no-store" })
                 .then(function (resposta) {
@@ -473,9 +579,9 @@
                             lista_alertas_recentes.innerHTML = "";
 
                             for (var i = 0; i < registros.length; i++) {
-                                var dados = JSON.parse(registros[i].descricao);
+                                var dados = lerDescricao(registros[i].descricao);
 
-                                if (niveis[dados.nivel] != undefined) {
+                                if (dados != null && niveis[dados.nivel] != undefined) {
                                     dados.hora = formatarHora(new Date(registros[i].dt_alerta));
                                     lista_alertas_recentes.innerHTML += montarLinha(dados);
                                 }
@@ -515,8 +621,10 @@
         }
 
         function atualizacaoPeriodica() {
-            obterAlertasRecentes();
-            obterTotalAlertasHoje();
+            verificarOciosidade().then(function () {
+                obterAlertasRecentes();
+                obterTotalAlertasHoje();
+            });
             setTimeout(atualizacaoPeriodica, 5000);
         }
 

@@ -17,7 +17,7 @@
   <div class="layout">
     <aside class="sidebar">
       <h1 class="logo"><img src="../Assets/Icons/logo_amarelo.png" alt="ParkVision"></h1>
-      <p class="saudacao">Olá, Usuário!</p>
+      <p class="saudacao" id="saudacao"></p>
       <nav>
 
         <div class="nav-item">
@@ -34,33 +34,8 @@
         <p class="data">Data: 29/10/2026</p>
       </div>
 
-      <div class="cards" id="lista_cards">
-
-        <a href="./visao_estrategica.html" class="card-link">
-          <div class="card">
-            <span class="card-numero">Estacionamento n 01</span>
-            <h2>Estacionamento Morumbi</h2>
-            <p>Cadastrado em: 18/10/2026</p>
-          </div>
-        </a>
-
-        <a href="./visao_estrategica.html" class="card-link">
-          <div class="card">
-            <span class="card-numero">Estacionamento n 02</span>
-            <h2>Estacionamento Paulista</h2>
-            <p>Cadastrado em: 18/10/2026</p>
-          </div>
-        </a>
-
-        <a href="./visao_estrategica.html" class="card-link">
-          <div class="card">
-            <span class="card-numero">Estacionamento n 03</span>
-            <h2>Estacionamento Liberdade</h2>
-            <p>Cadastrado em: 18/10/2026</p>
-          </div>
-        </a>
-
-      </div>
+      <!-- Os cards são criados pelo JavaScript (listarEstacionamentos) -->
+      <div class="cards" id="lista_cards"></div>
 
       <a href="tela_cadastro.html" class="btn-adicionar">
         ADICIONAR <i class="fa-solid fa-plus"></i>
@@ -70,47 +45,59 @@
 
 
   <script>
-  const idUsuario = sessionStorage.ID_USUARIO;
+    const idUsuario = sessionStorage.ID_USUARIO;
 
-  if (!idUsuario) {
-    window.location = "../login.html";
-  }
 
-  function listarEstacionamentos() {
-    fetch(`/cadastroEstacionamento/listar/${idUsuario}`)
-      .then(resposta => resposta.json())
-      .then(estacionamentos => {
+    if (!idUsuario) {
+      window.location = "../login.html";
+    }
 
-        estacionamentos.forEach(est => {
-          const posicao = lista_cards.children.length + 1;
+    const nomeUsuario = sessionStorage.NOME_USUARIO;
 
-          const link = document.createElement("a");
-          link.href = `./visao_estrategica.html?id=${est.id_estacionamento}`;
-          link.className = "card-link";
+if (nomeUsuario) {
+  saudacao.textContent = `Olá, ${nomeUsuario}`;
+}
 
-          const card = document.createElement("div");
-          card.className = "card";
+    function listarEstacionamentos() {
+      fetch(`/cadastroEstacionamento/listar/${idUsuario}`)
+        .then(resposta => resposta.json())
+        .then(estacionamentos => {
 
-          const numero = document.createElement("span");
-          numero.className = "card-numero";
-          numero.textContent = `Estacionamento n ${String(posicao).padStart(2, "0")}`;
+          estacionamentos.forEach(est => {
+            const posicao = lista_cards.children.length + 1;
 
-          const titulo = document.createElement("h2");
-          titulo.textContent = est.nome;
+            const link = document.createElement("a");
+            link.href = `./visao_estrategica.html?id=${est.id_estacionamento}`;
+            link.className = "card-link";
 
-          const data = document.createElement("p");
-          data.textContent = `Cadastrado em: ${est.dt_cadastro}`;
+            // AQUI: guarda o id do estacionamento clicado para as dashboards usarem
+            link.addEventListener("click", function () {
+              sessionStorage.ID_ESTACIONAMENTO = est.id_estacionamento;
+            });
 
-          card.append(numero, titulo, data);
-          link.appendChild(card);
-          lista_cards.appendChild(link);
-        });
-      })
-      .catch(erro => console.error("#ERRO:", erro));   // <- essa é a linha
-  }
+            const card = document.createElement("div");
+            card.className = "card";
 
-  listarEstacionamentos();
-</script>
+            const numero = document.createElement("span");
+            numero.className = "card-numero";
+            numero.textContent = `Estacionamento n ${String(posicao).padStart(2, "0")}`;
+
+            const titulo = document.createElement("h2");
+            titulo.textContent = est.nome;
+
+            const data = document.createElement("p");
+            data.textContent = `Cadastrado em: ${est.dt_cadastro}`;
+
+            card.append(numero, titulo, data);
+            link.appendChild(card);
+            lista_cards.appendChild(link);
+          });
+        })
+        .catch(erro => console.error("#ERRO:", erro));
+    }
+
+    listarEstacionamentos();
+  </script>
 
 </body>
 

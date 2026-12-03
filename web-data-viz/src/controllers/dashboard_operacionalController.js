@@ -68,7 +68,45 @@ function faturamentoUltimos7Dias(req, res) {
         });
 }
 
+function meta(req, res) {
+    var id = lerId(req, res);
+    if (id === null) return;
+
+    dashboardOperacionalModel.meta(id)
+        .then(function (resultado) {
+            res.status(200).json(resultado[0]);
+        })
+        .catch(function (erro) {
+            console.log("Erro ao buscar meta: ", erro.sqlMessage || erro);
+            res.status(500).json(erro.sqlMessage || erro);
+        });
+}
+
+function atualizarMeta(req, res) {
+    var id = lerId(req, res);
+    if (id === null) return;
+
+    var valorMeta = Number(req.body.meta);
+    var percentual = Number(req.body.percentual);
+
+    if (isNaN(valorMeta) || valorMeta < 0 || valorMeta > 99999999.99 ||
+        isNaN(percentual) || percentual < 0 || percentual > 100) {
+        return res.status(400).send("Meta ou percentual inválido!");
+    }
+
+    dashboardOperacionalModel.atualizarMeta(id, valorMeta, percentual)
+        .then(function () {
+            res.status(200).json({ meta: valorMeta, percentual: percentual });
+        })
+        .catch(function (erro) {
+            console.log("Erro ao atualizar meta: ", erro.sqlMessage || erro);
+            res.status(500).json(erro.sqlMessage || erro);
+        });
+}
+
 module.exports = {
+    meta,
+    atualizarMeta,
     ocupacaoAtual,
     ocupacaoPorHorario,
     faturamentoAtual,
