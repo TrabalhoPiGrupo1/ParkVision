@@ -229,7 +229,7 @@
 
     function BuscarTarifa() {
 
-      buscarJson(
+      return buscarJson(
         baseApi + "/tarifa/" + idEstacionamento
       )
 
@@ -882,19 +882,30 @@
     // CARREGAR DADOS AO ABRIR A PÁGINA
     // =====================================================
 
+    var proximaAtualizacao;
+
+    function atualizarGrafico() {
+
+      Promise.all([
+        atualizarKpiTempoMedio(),
+        atualizarGraficosEIndicadoresOciosidade(),
+        atualizarEvolucaoOciosidade(),
+        atualizarOciosidadePorDiaSemana()
+      ]).finally(function () {
+
+        proximaAtualizacao = setTimeout(
+          atualizarGrafico,
+          5000
+        );
+
+      });
+    }
+
     window.addEventListener("load", function () {
 
       BuscarTarifa();
-
-      atualizarKpiTempoMedio();
-
-      atualizarGraficosEIndicadoresOciosidade();
-
-      atualizarEvolucaoOciosidade();
-
-      atualizarOciosidadePorDiaSemana();
-
       buscarNome();
+      atualizarGrafico();
 
     });
 

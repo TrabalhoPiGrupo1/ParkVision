@@ -50,6 +50,9 @@ CREATE TABLE estacionamento (
     tarifa DECIMAL(5,2),
     fk_endereco INT,
     fk_empresa INT,
+    meta_faturamento DECIMAL(10,2) DEFAULT 0.00,
+    percentual_meta DECIMAL(5,2) DEFAULT 0,
+    CONSTRAINT chk_meta CHECK (percentual_meta >= 0 AND percentual_meta <= 100) 
     CONSTRAINT fk_estacionamento_endereco FOREIGN KEY (fk_endereco) REFERENCES endereco(id_endereco),
     CONSTRAINT fk_estacionamento_empresa FOREIGN KEY (fk_empresa) REFERENCES empresa(id_empresa)
 );
@@ -77,11 +80,14 @@ CREATE TABLE alerta (
     id_alerta INT PRIMARY KEY AUTO_INCREMENT,
     dt_alerta DATETIME,
     descricao VARCHAR(150),
-    meta_faturamento DECIMAL(10,2) DEFAULT 0.00,
-    percentual_meta DECIMAL(5,2) DEFAULT 0,
     fk_sensor_medida INT,
     CONSTRAINT fk_alerta_sensor FOREIGN KEY (fk_sensor_medida) REFERENCES sensor_medida(id_sensor_medida),
-    CONSTRAINT chk_meta CHECK (percentual_meta >= 0 AND percentual_meta <= 100)
+);
+
+CREATE TABLE leads (
+    id_lead INT PRIMARY KEY AUTO_INCREMENT,
+    dt_registro DATETIME DEFAULT CURRENT_TIMESTAMP,
+    email VARCHAR(255) NOT NULL
 );
 
 INSERT INTO endereco (logradouro, bairro, CEP, numero, cidade)

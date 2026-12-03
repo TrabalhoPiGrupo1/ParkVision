@@ -5,6 +5,7 @@ async function buscarEmpresaPorCodigo(codigoValidacao) {
     "SELECT id_empresa FROM empresa WHERE codigo_validacao = ?",
     [codigoValidacao]
   );
+
   return linhas[0] || null;
 }
 
@@ -13,6 +14,7 @@ async function buscarEmpresaDoUsuario(idUsuario) {
     "SELECT fk_empresa AS id_empresa FROM usuario WHERE id_usuario = ?",
     [idUsuario]
   );
+
   return linhas[0] || null;
 }
 
@@ -23,17 +25,35 @@ async function cadastrar({ nome, rua, bairro, cep, fkEmpresa }) {
 
     await conexao.beginTransaction();
 
-
+    // Cadastro do endereço
     const [endereco] = await conexao.execute(
       "INSERT INTO endereco (logradouro, bairro, CEP) VALUES (?, ?, ?)",
       [rua, bairro, cep]
     );
 
+    // Cadastro do estacionamento
     const [estacionamento] = await conexao.execute(
       `INSERT INTO estacionamento
-     (nome, status_estacionamento, dt_cadastro, fk_endereco, fk_empresa, tarifa)
-   VALUES (?, 'ativo', CURDATE(), ?, ?, 0.00)`,
+        (nome, status_estacionamento, dt_cadastro,
+         fk_endereco, fk_empresa, tarifa)
+      VALUES (?, 'ativo', CURDATE(), ?, ?, 0.00)`,
       [nome, endereco.insertId, fkEmpresa]
+    );
+
+    // Recupera o ID do estacionamento cadastrado
+    const idEstacionamento = estacionamento.insertId;
+
+    await conexao.execute(
+      `INSERT INTO vaga (bloco, numero, fk_estacionamento)
+      VALUES
+        ('A', 1, ?),
+        ('A', 2, ?),
+        ('A', 3, ?)`,
+      [
+        idEstacionamento,
+        idEstacionamento,
+        idEstacionamento
+      ]
     );
 
     await conexao.commit();
@@ -43,11 +63,16 @@ async function cadastrar({ nome, rua, bairro, cep, fkEmpresa }) {
       fk_endereco: endereco.insertId,
       fk_empresa: fkEmpresa,
     };
+
   } catch (erro) {
+
     await conexao.rollback();
     throw erro;
+
   } finally {
+
     conexao.release();
+
   }
 }
 
@@ -62,7 +87,13 @@ async function listarPorUsuario(idUsuario) {
       ORDER BY e.id_estacionamento`,
     [idUsuario]
   );
+
   return linhas;
 }
 
-module.exports = { buscarEmpresaPorCodigo, buscarEmpresaDoUsuario, cadastrar, listarPorUsuario };
+module.exports = {
+  buscarEmpresaPorCodigo,
+  buscarEmpresaDoUsuario,
+  cadastrar,
+  listarPorUsuario
+};

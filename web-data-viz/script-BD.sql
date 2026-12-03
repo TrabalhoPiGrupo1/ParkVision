@@ -50,6 +50,9 @@ CREATE TABLE estacionamento (
     tarifa DECIMAL(5,2),
     fk_endereco INT,
     fk_empresa INT,
+    meta_faturamento DECIMAL(10,2) DEFAULT 0,
+    percentual_meta DECIMAL(10,2) DEFAULT 0,
+    CONSTRAINT chkMeta CHECK(percentual_meta >= 0 AND percentual_meta <= 100),
     CONSTRAINT fk_estacionamento_endereco FOREIGN KEY (fk_endereco) REFERENCES endereco(id_endereco),
     CONSTRAINT fk_estacionamento_empresa FOREIGN KEY (fk_empresa) REFERENCES empresa(id_empresa)
 );

@@ -1,23 +1,38 @@
-
 var database = require("../database/config");
 
+// =====================================================
+// CONSULTAR TARIFA
+// =====================================================
+
 function tarifa(idEstacionamento) {
+
     var instrucaoSql = `
         SELECT tarifa
         FROM estacionamento
         WHERE id_estacionamento = ${idEstacionamento};
     `;
+
     return database.executar(instrucaoSql);
 }
 
+// =====================================================
+// ATUALIZAR TARIFA
+// =====================================================
+
 function atualizarTarifa(idEstacionamento, valor) {
+
     var instrucaoSql = `
         UPDATE estacionamento
         SET tarifa = ${valor}
         WHERE id_estacionamento = ${idEstacionamento};
     `;
+
     return database.executar(instrucaoSql);
 }
+
+// =====================================================
+// OCIOSIDADE MÉDIA DOS ÚLTIMOS 720 SEGUNDOS
+// =====================================================
 
 function ociosidadeMedia(idEstacionamento) {
 
@@ -37,18 +52,27 @@ function ociosidadeMedia(idEstacionamento) {
 
           AND sm.dt_hora_leitura >= DATE_SUB(
               NOW(),
-              INTERVAL 30 DAY
-          );
+              INTERVAL 720 SECOND
+          )
+
+          AND sm.dt_hora_leitura <= NOW();
     `;
 
     return database.executar(instrucaoSql);
 }
 
+// =====================================================
+// OCIOSIDADE POR HORA SIMULADA
+// =====================================================
+
 function ociosidadePorHorario(idEstacionamento) {
 
     var instrucaoSql = `
         SELECT
-            HOUR(sm.dt_hora_leitura) AS hora,
+            MOD(
+                UNIX_TIMESTAMP(sm.dt_hora_leitura),
+                24
+            ) AS hora,
 
             ROUND(
                 AVG(sm.leitura_sensor = 0) * 100,
@@ -64,10 +88,12 @@ function ociosidadePorHorario(idEstacionamento) {
 
           AND sm.dt_hora_leitura >= DATE_SUB(
               NOW(),
-              INTERVAL 30 DAY
+              INTERVAL 720 SECOND
           )
 
-        GROUP BY HOUR(sm.dt_hora_leitura)
+          AND sm.dt_hora_leitura <= NOW()
+
+        GROUP BY hora
 
         ORDER BY hora;
     `;
@@ -76,26 +102,24 @@ function ociosidadePorHorario(idEstacionamento) {
 }
 
 // =====================================================
-// EVOLUÇÃO HISTÓRICA DAS ÚLTIMAS 4 SEMANAS
+// EVOLUÇÃO HISTÓRICA DAS 4 SEMANAS SIMULADAS
 // =====================================================
 
 function evolucaoOciosidade(idEstacionamento) {
 
     var instrucaoSql = `
         SELECT
-            TIMESTAMPDIFF(
-                WEEK,
-                DATE_SUB(
-                    CURDATE(),
-                    INTERVAL WEEKDAY(CURDATE()) DAY
-                ),
-                DATE_SUB(
-                    DATE(sm.dt_hora_leitura),
-                    INTERVAL WEEKDAY(sm.dt_hora_leitura) DAY
-                )
-            ) * -1 AS semana,
+            FLOOR(UNIX_TIMESTAMP(NOW()) / 168)
+            - FLOOR(
+                UNIX_TIMESTAMP(sm.dt_hora_leitura) / 168
+            ) AS semana,
 
-            WEEKDAY(sm.dt_hora_leitura) AS dia,
+            MOD(
+                FLOOR(
+                    UNIX_TIMESTAMP(sm.dt_hora_leitura) / 24
+                ),
+                7
+            ) AS dia,
 
             ROUND(
                 AVG(sm.leitura_sensor = 0) * 100,
@@ -110,17 +134,11 @@ function evolucaoOciosidade(idEstacionamento) {
         WHERE v.fk_estacionamento = ${idEstacionamento}
 
           AND sm.dt_hora_leitura >= DATE_SUB(
-              DATE_SUB(
-                  CURDATE(),
-                  INTERVAL WEEKDAY(CURDATE()) DAY
-              ),
-              INTERVAL 3 WEEK
+              NOW(),
+              INTERVAL 672 SECOND
           )
 
-          AND sm.dt_hora_leitura < DATE_ADD(
-              CURDATE(),
-              INTERVAL 1 DAY
-          )
+          AND sm.dt_hora_leitura <= NOW()
 
         GROUP BY semana, dia
 
@@ -133,14 +151,19 @@ function evolucaoOciosidade(idEstacionamento) {
 }
 
 // =====================================================
-// OCIOSIDADE MÉDIA POR DIA DA SEMANA
+// OCIOSIDADE MÉDIA POR DIA SIMULADO DA SEMANA
 // =====================================================
 
 function ociosidadePorDiaSemana(idEstacionamento) {
 
     var instrucaoSql = `
         SELECT
-            WEEKDAY(sm.dt_hora_leitura) AS dia,
+            MOD(
+                FLOOR(
+                    UNIX_TIMESTAMP(sm.dt_hora_leitura) / 24
+                ),
+                7
+            ) AS dia,
 
             ROUND(
                 AVG(sm.leitura_sensor = 0) * 100,
@@ -156,10 +179,12 @@ function ociosidadePorDiaSemana(idEstacionamento) {
 
           AND sm.dt_hora_leitura >= DATE_SUB(
               NOW(),
-              INTERVAL 30 DAY
+              INTERVAL 720 SECOND
           )
 
-        GROUP BY WEEKDAY(sm.dt_hora_leitura)
+          AND sm.dt_hora_leitura <= NOW()
+
+        GROUP BY dia
 
         ORDER BY dia;
     `;
@@ -175,36 +200,38 @@ function tempoMedioPermanencia(idEstacionamento) {
 
     var instrucaoSql = `
         SELECT
-
             ROUND(
-                AVG(t.tempo_minutos),
+                AVG(t.tempo_segundos) * 60,
                 0
             ) AS tempo_medio_min,
 
             ROUND(
-                AVG(t.tempo_minutos) / 60 * e.tarifa,
+                AVG(t.tempo_segundos) * MAX(e.tarifa),
                 2
             ) AS gasto_medio
 
         FROM (
 
             SELECT
-
                 TIMESTAMPDIFF(
-                    MINUTE,
+                    SECOND,
 
                     LAG(sm.dt_hora_leitura) OVER (
                         PARTITION BY sm.fk_vaga
-                        ORDER BY sm.dt_hora_leitura
+                        ORDER BY
+                            sm.dt_hora_leitura,
+                            sm.id_sensor_medida
                     ),
 
                     sm.dt_hora_leitura
 
-                ) AS tempo_minutos,
+                ) AS tempo_segundos,
 
                 LAG(sm.leitura_sensor) OVER (
                     PARTITION BY sm.fk_vaga
-                    ORDER BY sm.dt_hora_leitura
+                    ORDER BY
+                        sm.dt_hora_leitura,
+                        sm.id_sensor_medida
                 ) AS leitura_anterior,
 
                 sm.leitura_sensor
@@ -218,8 +245,10 @@ function tempoMedioPermanencia(idEstacionamento) {
 
               AND sm.dt_hora_leitura >= DATE_SUB(
                   NOW(),
-                  INTERVAL 30 DAY
+                  INTERVAL 720 SECOND
               )
+
+              AND sm.dt_hora_leitura <= NOW()
 
         ) t
 
@@ -230,16 +259,23 @@ function tempoMedioPermanencia(idEstacionamento) {
 
           AND t.leitura_anterior = 1
 
-          AND t.tempo_minutos > 0;
+          AND t.tempo_segundos > 0;
     `;
 
     return database.executar(instrucaoSql);
 }
 
+// =====================================================
+// BUSCAR NOME DO ESTACIONAMENTO
+// =====================================================
 
 function buscarNomeEstacionamento(idEstacionamento) {
 
-    var instrucaoSql = ` SELECT nome from estacionamento where id_estacionamento = ${idEstacionamento}`;
+    var instrucaoSql = `
+        SELECT nome
+        FROM estacionamento
+        WHERE id_estacionamento = ${idEstacionamento};
+    `;
 
     return database.executar(instrucaoSql);
 }
