@@ -21,10 +21,10 @@ const serial = async (
     let poolBancoDados = mysql.createPool(
         {
             host: 'localhost',
-            user: 'user_parkvision',
-            password: 'Sptech#2024',
+            user: 'root',
+            password: '1970s@nchesM',
             database: 'parkVision',
-            port: 3307
+            port: 3306
         }
     ).promise();
 
@@ -63,7 +63,12 @@ const serial = async (
         // insere os dados no banco de dados (se habilitado)
         if (HABILITAR_OPERACAO_INSERIR) {
             await poolBancoDados.execute(
-                'INSERT INTO sensor_medida (leitura_sensor, fk_vaga) VALUES (?,1), (?,2), (?,3)',
+                `INSERT INTO sensor_medida
+        (leitura_sensor, dt_hora_leitura, fk_vaga)
+    VALUES
+        (?, NOW(), 13),
+        (?, NOW(), 14),
+        (?, NOW(), 15)`,
                 [sensorDigital, sensorDigital1, sensorDigital2]
             );
 

@@ -1,29 +1,5 @@
 USE parkVision;
 
--- Estacionamento principal
-INSERT INTO estacionamento (
-    id_estacionamento,
-    nome,
-    status_estacionamento,
-    dt_cadastro,
-    tarifa,
-    fk_endereco,
-    fk_empresa,
-    meta_faturamento,
-    percentual_meta
-)
-VALUES (
-    1,
-    'ParkVision - Unidade Centro',
-    'ativo',
-    '2026-11-01',
-    12.00,
-    1,
-    1,
-    5000.00,
-    70.00
-);
-
 -- Cadastro de 12 vagas
 INSERT INTO vaga (bloco, numero, fk_estacionamento)
 VALUES
@@ -172,5 +148,9 @@ SET
     meta_faturamento = 5000.00,
     percentual_meta = 70.00
 WHERE id_estacionamento = 1;
+
+select * from empresa;
+
+select * from usuario;
 
 select * from empresa;
