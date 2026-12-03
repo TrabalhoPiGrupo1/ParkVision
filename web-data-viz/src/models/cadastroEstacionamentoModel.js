@@ -31,8 +31,8 @@ async function cadastrar({ nome, rua, bairro, cep, fkEmpresa }) {
 
     const [estacionamento] = await conexao.execute(
       `INSERT INTO estacionamento
-     (nome, status_estacionamento, dt_cadastro, fk_endereco, fk_empresa)
-   VALUES (?, 'ativo', CURDATE(), ?, ?)`,
+     (nome, status_estacionamento, dt_cadastro, fk_endereco, fk_empresa, tarifa)
+   VALUES (?, 'ativo', CURDATE(), ?, ?, 0.00)`,
       [nome, endereco.insertId, fkEmpresa]
     );
 

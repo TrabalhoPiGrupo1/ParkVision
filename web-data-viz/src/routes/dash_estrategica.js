@@ -3,6 +3,9 @@ var router = express.Router();
 
 var controller = require("../controllers/dashboard_estrategicaController");
 
+router.get("/tarifa/:idEstacionamento", controller.buscarTarifa);
+router.put("/tarifa/:idEstacionamento", controller.atualizarTarifa);
+    
 router.get("/ociosidade-media/:idEstacionamento", controller.buscarOciosidadeMedia);
 router.get("/ociosidade-horario/:idEstacionamento", controller.buscarOciosidadePorHorario);
 router.get("/evolucao-ociosidade/:idEstacionamento", controller.buscarEvolucaoOciosidade);
