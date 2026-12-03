@@ -1,4 +1,4 @@
-CREATE DATABASE IF NOT EXISTS parkVision;
+CREATE DATABASE parkVision;
 USE parkVision;
 
 -- 1. Tabela endereco
@@ -50,9 +50,9 @@ CREATE TABLE estacionamento (
     tarifa DECIMAL(5,2),
     fk_endereco INT,
     fk_empresa INT,
-    meta_faturamento DECIMAL(10,2) DEFAULT 0.00,
-    percentual_meta DECIMAL(5,2) DEFAULT 0,
-    CONSTRAINT chk_meta CHECK (percentual_meta >= 0 AND percentual_meta <= 100) 
+    meta_faturamento DECIMAL (10,2) DEFAULT 0,
+    percentual_meta DECIMAL(10,2) DEFAULT 0,
+    CONSTRAINT chkMeta CHECK(percentual_meta >= 0 AND percentual_meta <= 100),
     CONSTRAINT fk_estacionamento_endereco FOREIGN KEY (fk_endereco) REFERENCES endereco(id_endereco),
     CONSTRAINT fk_estacionamento_empresa FOREIGN KEY (fk_empresa) REFERENCES empresa(id_empresa)
 );
@@ -81,38 +81,122 @@ CREATE TABLE alerta (
     dt_alerta DATETIME,
     descricao VARCHAR(150),
     fk_sensor_medida INT,
-    CONSTRAINT fk_alerta_sensor FOREIGN KEY (fk_sensor_medida) REFERENCES sensor_medida(id_sensor_medida),
+    CONSTRAINT fk_alerta_sensor FOREIGN KEY (fk_sensor_medida) REFERENCES sensor_medida(id_sensor_medida)
 );
 
+-- 9. Tabela Leads
 CREATE TABLE leads (
     id_lead INT PRIMARY KEY AUTO_INCREMENT,
     dt_registro DATETIME DEFAULT CURRENT_TIMESTAMP,
     email VARCHAR(255) NOT NULL
 );
 
-INSERT INTO endereco (logradouro, bairro, CEP, numero, cidade)
-VALUES ('Rua Teste', 'Centro', '01000000', '100', 'São Paulo');
-
-INSERT INTO empresa (nome_fantasia, cnpj, dt_cadastro, codigo_validacao, razao_social)
-VALUES ('Empresa Teste', '12345678000199', CURDATE(), 'ABC12', 'Empresa Teste LTDA');
-
-INSERT INTO cargo (nome)
-VALUES ('Gerente'), ('Supervisor');
-
-INSERT INTO usuario (nome, cpf, email, usuario, senha, fk_empresa, fk_cargo)
-VALUES ('Guilherme', '12121212111', 'guilherme@email.com', 'guilherme.adm', '123456', 1, 1);
-
-INSERT INTO estacionamento (nome, status_estacionamento, dt_cadastro, tarifa, fk_endereco, fk_empresa)
-VALUES ('Teste', 'ativo', CURDATE(), 10.00, 1, 1);
-
-INSERT INTO vaga (bloco, numero, fk_estacionamento)
-VALUES ('A', 1, 1), ('A', 2, 1);
-
-INSERT INTO sensor_medida (leitura_sensor, dt_hora_leitura, fk_vaga)
-VALUES (1, NOW(), 1), (0, NOW(), 2);
-
+-- Inserir Cargos
 INSERT INTO cargo (id_cargo, nome) VALUES 
+(1, 'Gerente'),
+(2, 'Supervisor'),
 (3, 'Analista');
+
+INSERT INTO estacionamento (
+    id_estacionamento,
+    nome,
+    status_estacionamento,
+    dt_cadastro,
+    tarifa,
+    fk_endereco,
+    fk_empresa,
+    meta_faturamento,
+    percentual_meta
+)
+VALUES (
+    2,
+    'ParkVision - Unidade Centro',
+    'ativo',
+    '2026-11-01',
+    12.00,
+    2,
+    2,
+    5000.00,
+    70.00
+);
+
+-- Cadastro de 12 vagas
+INSERT INTO vaga (bloco, numero, fk_estacionamento)
+VALUES
+('A', 1, 1),
+('A', 2, 1),
+('A', 3, 1),
+('A', 4, 1),
+('A', 5, 1),
+('A', 6, 1),
+('B', 1, 1),
+('B', 2, 1),
+('B', 3, 1),
+('B', 4, 1),
+('B', 5, 1),
+('B', 6, 1);
+
+INSERT INTO sensor_medida (
+    leitura_sensor,
+    dt_hora_leitura,
+    fk_vaga
+)
+WITH RECURSIVE
+
+-- Últimos 15 dias, incluindo hoje
+datas AS (
+    SELECT CURDATE() - INTERVAL 14 DAY AS dia
+
+    UNION ALL
+
+    SELECT dia + INTERVAL 1 DAY
+    FROM datas
+    WHERE dia < CURDATE()
+),
+
+-- Horários de funcionamento
+horarios AS (
+    SELECT 7 AS hora
+
+    UNION ALL
+
+    SELECT hora + 1
+    FROM horarios
+    WHERE hora < 22
+),
+
+-- Combina cada vaga com cada dia e horário
+simulacao AS (
+    SELECT
+        v.id_vaga,
+        v.numero,
+        d.dia,
+        h.hora,
+
+        -- Horário de entrada diferente para cada vaga e dia
+        7 + MOD(
+            v.numero + DAYOFYEAR(d.dia),
+            4
+        ) AS hora_entrada,
+
+        -- Horário de saída diferente para cada vaga e dia
+        11 + MOD(
+            v.numero * 3 + DAYOFYEAR(d.dia),
+            11
+        ) AS hora_saida,
+
+        -- Alguns dias terão vagas sem utilização
+        MOD(
+            v.numero + DAYOFYEAR(d.dia),
+            5
+        ) AS dia_sem_movimento
+
+    FROM vaga v
+    CROSS JOIN datas d
+    CROSS JOIN horarios h
+
+    WHERE v.fk_estacionamento = 1
+)
 
 -- SELECT DE TESTE
 SELECT v.id_vaga, v.bloco, v.numero,
@@ -127,7 +211,130 @@ WHERE v.fk_estacionamento = 1
   )
 ORDER BY v.bloco, v.numero;
 
-SELECT * FROM usuario;
 select * from empresa;
-select * from sensor_medida;
-select * from leads;
+
+select * from estacionamento where id_estacionamento = 1;
+
+select * from sensor_medida order by dt_hora_leitura desc;
+
+USE parkVision;
+
+SELECT
+    v.id_vaga,
+    v.bloco,
+    v.numero,
+    v.fk_estacionamento,
+    e.nome AS nome_estacionamento
+FROM vaga v
+JOIN estacionamento e
+    ON v.fk_estacionamento = e.id_estacionamento
+WHERE v.id_vaga IN (1, 2, 3);
+
+
+SELECT
+    sm.id_sensor_medida,
+    sm.leitura_sensor,
+    sm.dt_hora_leitura,
+    sm.fk_vaga,
+    v.fk_estacionamento
+FROM sensor_medida sm
+JOIN vaga v
+    ON sm.fk_vaga = v.id_vaga
+WHERE v.fk_estacionamento = 1
+ORDER BY sm.id_sensor_medida DESC
+LIMIT 15;
+
+
+SELECT
+    NOW() AS horario_atual,
+    MAX(sm.dt_hora_leitura) AS ultima_leitura,
+    TIMESTAMPDIFF(
+        SECOND,
+        MAX(sm.dt_hora_leitura),
+        NOW()
+    ) AS segundos_desde_ultima_leitura
+FROM sensor_medida sm
+JOIN vaga v
+    ON sm.fk_vaga = v.id_vaga
+WHERE v.fk_estacionamento = 1
+AND sm.dt_hora_leitura >=
+    DATE_SUB(NOW(), INTERVAL 24 SECOND);
+    
+    
+    SELECT
+    FLOOR(
+        MOD(UNIX_TIMESTAMP(sm.dt_hora_leitura), 24) / 2
+    ) * 2 AS hora,
+
+    ROUND(
+        AVG(sm.leitura_sensor = 0) * 100,
+        1
+    ) AS percentual_ocupacao
+
+FROM sensor_medida sm
+
+JOIN vaga v
+    ON v.id_vaga = sm.fk_vaga
+
+WHERE v.fk_estacionamento = 1
+
+AND sm.dt_hora_leitura >=
+    DATE_SUB(NOW(), INTERVAL 600 SECOND)
+
+AND sm.dt_hora_leitura <= NOW()
+
+GROUP BY hora
+ORDER BY hora;
+
+
+SELECT *
+FROM sensor_medida
+ORDER BY id_sensor_medida DESC
+LIMIT 15;
+
+SELECT
+    fk_vaga,
+    COUNT(*) AS total_leituras,
+    MAX(dt_hora_leitura) AS ultima_leitura
+FROM sensor_medida
+WHERE fk_vaga IN (13, 14, 15)
+GROUP BY fk_vaga;
+
+
+SELECT
+    MAX(id_sensor_medida) AS ultimo_id,
+    MAX(dt_hora_leitura) AS ultima_leitura
+FROM sensor_medida;
+
+
+SELECT *
+FROM vaga
+WHERE id_vaga IN (13, 14, 15);
+
+select * from usuario;
+select * from empresa;
+select * from estacionamento;
+
+select * From vaga where fk_estacionamento = 4;
+
+INSERT INTO vaga (bloco, numero, fk_estacionamento)
+VALUES
+('A', 1, 4),
+('A', 2, 4),
+('A', 3, 4);
+
+select * from vaga;
+
+select * from sensor_medida where fk_vaga = 30;
+
+SELECT
+    v.fk_estacionamento,
+    COUNT(*) AS total_leituras,
+    SUM(sm.leitura_sensor = 1) AS leituras_ocupadas,
+    SUM(sm.leitura_sensor = 0) AS leituras_livres,
+    MAX(sm.dt_hora_leitura) AS ultima_leitura
+FROM sensor_medida sm
+JOIN vaga v
+    ON v.id_vaga = sm.fk_vaga
+WHERE sm.dt_hora_leitura >= NOW() - INTERVAL 168 SECOND
+GROUP BY v.fk_estacionamento;
