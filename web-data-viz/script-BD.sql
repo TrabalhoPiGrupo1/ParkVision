@@ -1,7 +1,6 @@
 CREATE DATABASE IF NOT EXISTS parkVision;
 USE parkVision;
 
-
 -- 1. Tabela endereco
 CREATE TABLE endereco (
     id_endereco INT PRIMARY KEY AUTO_INCREMENT,
@@ -82,6 +81,13 @@ CREATE TABLE alerta (
     CONSTRAINT fk_alerta_sensor FOREIGN KEY (fk_sensor_medida) REFERENCES sensor_medida(id_sensor_medida)
 );
 
+-- 9. Tabela Leads
+CREATE TABLE leads (
+id_lead INT PRIMARY KEY AUTO_INCREMENT,
+dt_registro DATETIME DEFAULT CURRENT_TIMESTAMP,
+email VARCHAR(255) NOT NULL
+);
+
 
 INSERT INTO endereco (logradouro, bairro, CEP, numero, cidade)
 VALUES ('Rua Teste', 'Centro', '01000000', '100', 'São Paulo');
@@ -120,8 +126,7 @@ WHERE v.fk_estacionamento = 1
   )
 ORDER BY v.bloco, v.numero;
 
-SELECT * FROM usuario;
-select * from empresa;
+
 
 -- view KPIs -- 
 
@@ -247,3 +252,5 @@ INSERT INTO sensor_medida (leitura_sensor, dt_hora_leitura, fk_vaga) VALUES
 (1,'2026-11-27 12:00:00',1),(0,'2026-11-27 12:00:00',2),(0,'2026-11-27 12:00:00',3),(0,'2026-11-27 12:00:00',4),
 (0,'2026-11-28 12:00:00',1),(0,'2026-11-28 12:00:00',2),(0,'2026-11-28 12:00:00',3),(0,'2026-11-28 12:00:00',4),
 (0,'2026-11-29 12:00:00',1),(0,'2026-11-29 12:00:00',2),(0,'2026-11-29 12:00:00',3),(0,'2026-11-29 12:00:00',4);
+
+select * from leads;
