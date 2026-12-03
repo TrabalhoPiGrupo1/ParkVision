@@ -1,15 +1,26 @@
 var express = require("express");
 var router = express.Router();
 
-var usuarioController = require("../controllers/usuarioController");
+var dashboardOperacionalController = require("../controllers/dashboard_operacionalController");
 
-//Recebendo os dados do html e direcionando para a função cadastrar de usuarioController.js
-router.post("/cadastrar", function (req, res) {
-    usuarioController.cadastrar(req, res);
-})
+// GET ocupacao-atual
+router.get("/ocupacao-atual/:idEstacionamento", function (req, res) {
+    dashboardOperacionalController.ocupacaoAtual(req, res);
+});
 
-router.post("/autenticar", function (req, res) {
-    usuarioController.autenticar(req, res);
+// GET ocupacao-por-horario
+router.get("/ocupacao-por-horario/:idEstacionamento", function (req, res) {
+    dashboardOperacionalController.ocupacaoPorHorario(req, res);
+});
+
+// GET faturamento-atual (mês corrente)
+router.get("/faturamento-atual/:idEstacionamento", function (req, res) {
+    dashboardOperacionalController.faturamentoAtual(req, res);
+});
+
+// GET faturamento-ultimos-7-dias
+router.get("/faturamento-ultimos-7-dias/:idEstacionamento", function (req, res) {
+    dashboardOperacionalController.faturamentoUltimos7Dias(req, res);
 });
 
 module.exports = router;

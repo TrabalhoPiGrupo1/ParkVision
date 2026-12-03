@@ -9,6 +9,7 @@
     <link rel="stylesheet" href="../CSS/visao_operacional.css">
     <link rel="shortcut icon" href="../Assets/Icons/tagFoto.png" type="image/x-icon">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="../js/sessao.js"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"
         integrity="sha512-SnH5WK+bZxgPHs44uWIX+LLJAJ9/2PkPKZ5QiAj6Ta86w+fsb2TkcmfRyVX3pBnMFcV7oQPJkl9QevSCWr3W6A=="
         crossorigin="anonymous" referrerpolicy="no-referrer">
@@ -36,11 +37,21 @@
                     <a href="./tela_alerta.html">Alertas</a>
                 </div>
             </nav>
-            <button class="sair"><a href=".">Sair</a></button>
+
+            <div class="acoes-sidebar">
+                <a href="https://parkvision.atlassian.net/jira/software/form/24501e25-ccdc-4d76-9b7d-ffdd8757224b?atlOrigin=eyJpIjoiZmNkZTJmODcwOWVmNDZhMTliMjAyMzhkZDgwNGFhZmEiLCJwIjoiaiJ9"
+                    class="btn-suporte" target="_blank" rel="noopener noreferrer" title="Suporte"
+                    aria-label="Abrir formulário de suporte">
+                    <img src="../Assets/Icons/support-icon.png" alt="Suporte">
+                </a>
+
+                <a href="../index.html" class="btn-sair" title="Sair" aria-label="Sair" onclick="limparSessao()">
+                    <img src="../Assets/Icons/exit-icon.png" alt="Sair">
+                </a>
+            </div>
         </aside>
 
         <main class="conteudo">
-
 
             <header class="cabecalho">
                 <h1 class="titulo-principal">Visão Operacional</h1>
@@ -51,8 +62,8 @@
                     </select>
 
                     <div class="data-tarifa">
-                        <p>Data: 29/10/2026</p>
-                        <p>Tarifa: <b>R$15,00</b> Hora</p>
+                        <p>Data: <span id="dataCabecalho"></span></p>
+                        <p>Tarifa: <b>R$10,00</b> Hora</p>
                     </div>
                 </div>
             </header>
@@ -63,22 +74,25 @@
 
                     <div class="card-grafico">
                         <canvas id="grafOcupacao"></canvas>
-
                     </div>
-                    <span class="card-subtexto">Dia: 29/10/2026</span>
+                    <span class="card-subtexto" id="diaOcupacao">Dia: --/--/----</span>
                 </div>
 
                 <div class="card">
-                    <h3 class="card-titulo">Resultado do Faturamento (Outubro)</h3>
-                    <p class="card-valor">R$ 2000,00 / R$ 5000,00</p>
-                    <span class="card-subtexto">40% (Mínimo esperado: 70%)</span>
+                    <h3 class="card-titulo">Resultado do Faturamento (<span id="mesFaturamento">--</span>)
+                        <img src="../Assets/Icons/edit-icon.png" alt="Editar meta" class="edit-icon"
+                            title="Alterar meta" onclick="abrirModalMeta()">
+                    </h3>
+                    <p class="card-valor"><span id="faturamentoAtual">R$--</span> / <span
+                            id="metaFaturamento">R$--</span></p>
+                    <span class="card-subtexto" id="faturamentoPercentual">-- (Mínimo esperado: --)</span>
                 </div>
 
                 <div class="card">
                     <h3 class="card-titulo">Alertas</h3>
-                    <p class="card-texto-destaque">2 Alertas Registrados</p>
-                    <span class="card-subtexto">Dia: 13/10/2026</span>
-                    <p class="pequeno">Últimos 30 dias</p>
+                    <p class="card-texto-destaque" id="kpi_alertas">-- Alertas Registrados</p>
+                    <span class="card-subtexto" id="kpi_alertas_dia"></span>
+                    <p class="pequeno">Total do dia até o momento</p>
                 </div>
 
             </section>
@@ -90,12 +104,9 @@
                         <h3 class="card-titulo">Ociosidade ao longo do dia</h3>
                         <p class="card-subtitulo">Percentual de vagas ocupadas por horário</p>
 
-
                         <div class="caixa-grafico-linha">
                             <canvas id="graficoLinha"></canvas>
                         </div>
-
-                        <!-- <p class="card-nota">Dados ilustrativos; em produção, serão usadas séries históricas dos sensores.</p> -->
                     </div>
                 </section>
 
@@ -120,65 +131,7 @@
                                     <th>Status / Horário</th>
                                 </tr>
                             </thead>
-                            <tbody>
-                                <tr>
-                                    <td>
-                                        <div class="alerta-bloco">
-                                            <span class="titulo-alerta">Estacionamento lotado</span>
-                                            <span class="desc-alerta">Ocupação atingiu 90% da capacidade total</span>
-                                        </div>
-                                    </td>
-                                    <td>
-                                        <div class="horario-bloco">
-                                            <span class="status-badge verde">Normal</span>
-                                            <span class="hora-texto">20/10/2026 - 14:30</span>
-                                        </div>
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td>
-                                        <div class="alerta-bloco">
-                                            <span class="titulo-alerta">Ociosidade Silenciosa</span>
-                                            <span class="desc-alerta">Ocupação abaixo de 20%</span>
-                                        </div>
-                                    </td>
-                                    <td>
-                                        <div class="horario-bloco">
-                                            <span class="status-badge vermelho">Crítico</span>
-                                            <span class="hora-texto">20/10/2026 - 12:15</span>
-                                        </div>
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td>
-                                        <div class="alerta-bloco">
-                                            <span class="titulo-alerta">Permanência Excedida (Vaga A05)</span>
-                                            <span class="desc-alerta">Sensor ultrassônico com registro anormal</span>
-                                        </div>
-                                    </td>
-                                    <td>
-                                        <div class="horario-bloco">
-                                            <span class="status-badge amarelo">Atenção</span>
-                                            <span class="hora-texto">20/10/2026 - 10:45</span>
-                                        </div>
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td>
-                                        <div class="alerta-bloco">
-                                            <span class="titulo-alerta">Operação Estabilizada</span>
-                                            <span class="desc-alerta">Fluxo de veículos e leitura de sensores
-                                                normalizados</span>
-                                        </div>
-                                    </td>
-                                    <td>
-                                        <div class="horario-bloco">
-                                            <span class="status-badge verde">Normal</span>
-                                            <span class="hora-texto">19/10/2026 - 08:00</span>
-                                        </div>
-                                    </td>
-                                </tr>
-                            </tbody>
+                            <tbody id="lista_alertas_recentes"></tbody>
                         </table>
                     </div>
 
@@ -189,11 +142,145 @@
         </main>
     </div>
 
+    <div class="modal-overlay" id="modalMeta">
+        <div class="modal">
+            <h3 class="modal-titulo">Alterar meta de faturamento</h3>
+            <p class="modal-subtitulo">Informe o novo valor da meta para o mês de <span id="mesModalMeta">--</span>.</p>
+            <label class="modal-label" for="inputMeta">Meta (R$)</label>
+            <input type="number" id="inputMeta" class="modal-input" min="0" step="0.01" placeholder="--">
+            <label class="modal-label modal-label-espaco" for="inputPercentual">Percentual a atingir (%)</label>
+            <input type="number" id="inputPercentual" class="modal-input" min="0" max="100" step="1" placeholder="--">
+            <div class="modal-acoes">
+                <button type="button" class="modal-btn cancelar" onclick="fecharModalMeta()">Cancelar</button>
+                <button type="button" class="modal-btn salvar" onclick="salvarMeta()">Salvar</button>
+            </div>
+        </div>
+    </div>
+
     <script>
         function trocarDashboard(destino) {
             window.location.href = destino;
         }
 
+        const idSalvo = Number(sessionStorage.ID_ESTACIONAMENTO);
+        const ID_ESTACIONAMENTO = Number.isInteger(idSalvo) && idSalvo > 0 ? idSalvo : 1;
+
+        const hoje = new Date().toLocaleDateString('pt-BR');
+        const elDia = document.getElementById('diaOcupacao');
+        const elData = document.getElementById('dataCabecalho');
+        if (elDia) elDia.innerText = 'Dia: ' + hoje;
+        if (elData) elData.innerText = hoje;
+
+        // ===== KPI de faturamento / meta =====
+        const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
+            'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+
+        let faturamentoAtual = 0;
+        let valMetaFaturamento = null;
+        let valMinimoEsperado = null;
+
+        const ID_USUARIO = sessionStorage.ID_USUARIO ? sessionStorage.ID_USUARIO : null;
+        const CHAVE_META = ID_USUARIO ? ('parkvision_meta_' + ID_USUARIO + '_' + ID_ESTACIONAMENTO) : null;
+
+        function formatarBRL(valor) {
+            return 'R$ ' + Number(valor).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        function atualizarKpiMeta(valorMeta, percentualMeta) {
+            const temMeta = Number.isFinite(valorMeta) && valorMeta > 0;
+            const temPercentual = Number.isFinite(percentualMeta);
+
+            document.getElementById('faturamentoAtual').textContent = formatarBRL(faturamentoAtual);
+            document.getElementById('metaFaturamento').textContent = temMeta ? formatarBRL(valorMeta) : 'R$--';
+
+            if (!temMeta || !temPercentual) {
+                document.getElementById('faturamentoPercentual').textContent =
+                    '-- (Mínimo esperado: --)';
+                return;
+            }
+
+            const percentual = (faturamentoAtual / valorMeta) * 100;
+            document.getElementById('faturamentoPercentual').textContent =
+                percentual.toFixed(0) + '% (Mínimo esperado: ' + percentualMeta + '%)';
+        }
+
+        function carregarMetaSalva() {
+            try {
+                if (!CHAVE_META) return; // não carrega se não houver usuário logado
+                const salvo = JSON.parse(sessionStorage.getItem(CHAVE_META) || 'null');
+                if (salvo && Number.isFinite(salvo.meta) && Number.isFinite(salvo.percentual)) {
+                    valMetaFaturamento = salvo.meta;
+                    valMinimoEsperado = salvo.percentual;
+                }
+            } catch (erro) {
+                console.error('Erro ao carregar meta salva:', erro);
+            }
+        }
+
+        function carregarFaturamentoAtual() {
+            fetch(`/dash_operacional/faturamento-atual/${ID_ESTACIONAMENTO}`)
+                .then(resp => {
+                    if (!resp.ok) throw new Error('Status ' + resp.status);
+                    return resp.json();
+                })
+                .then(dados => {
+                    console.log('faturamento-atual:', dados);
+                    faturamentoAtual = Number(dados.faturamento_atual) || 0;
+
+                    const nomeMes = MESES[Number(dados.mes) - 1] || '--';
+                    document.getElementById('mesFaturamento').textContent = nomeMes;
+                    document.getElementById('mesModalMeta').textContent = nomeMes;
+
+                    atualizarKpiMeta(valMetaFaturamento, valMinimoEsperado);
+                })
+                .catch(erro => console.error('Erro ao carregar faturamento atual:', erro));
+        }
+
+        function abrirModalMeta() {
+            document.getElementById('inputMeta').value = valMetaFaturamento ?? '';
+            document.getElementById('inputPercentual').value = valMinimoEsperado ?? '';
+            document.getElementById('modalMeta').classList.add('aberto');
+            document.getElementById('inputMeta').focus();
+        }
+
+        function fecharModalMeta() {
+            document.getElementById('modalMeta').classList.remove('aberto');
+        }
+
+        function salvarMeta() {
+            const inputMeta = document.getElementById('inputMeta');
+            const inputPercentual = document.getElementById('inputPercentual');
+            const valor = parseFloat(inputMeta.value);
+            const percentual = parseFloat(inputPercentual.value);
+            if (isNaN(valor) || valor < 0 || isNaN(percentual) || percentual < 0 || percentual > 100) {
+                if (isNaN(valor) || valor < 0) inputMeta.focus();
+                else inputPercentual.focus();
+                return;
+            }
+            if (!CHAVE_META) {
+                alert('Você precisa estar logado para salvar a meta. Faça login e tente novamente.');
+                return;
+            }
+
+            valMetaFaturamento = valor;
+            valMinimoEsperado = percentual;
+            sessionStorage.setItem(CHAVE_META, JSON.stringify({ meta: valor, percentual: percentual }));
+            atualizarKpiMeta(valor, percentual);
+            fecharModalMeta();
+        }
+
+        document.getElementById('modalMeta').addEventListener('click', function (e) {
+            if (e.target === this) fecharModalMeta();
+        });
+
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') fecharModalMeta();
+        });
+
+        carregarMetaSalva();
+        atualizarKpiMeta(valMetaFaturamento, valMinimoEsperado);
+
+        // ===== KPI: Ocupação atual (donut) =====
         const ctxOcupacao = document.getElementById('grafOcupacao').getContext('2d');
         new Chart(ctxOcupacao, {
             type: 'doughnut',
@@ -218,6 +305,7 @@
             }
         });
 
+        // ===== Gráfico: Ocupação ao longo do dia (linha) =====
         const ctxLinha = document.getElementById('graficoLinha').getContext('2d');
         new Chart(ctxLinha, {
             type: 'line',
@@ -250,13 +338,14 @@
             }
         });
 
+        // ===== Gráfico: faturamento estimado dos últimos 7 dias =====
         const ctxBarras = document.getElementById('graficoBarras').getContext('2d');
-        new Chart(ctxBarras, {
+        const graficoBarras = new Chart(ctxBarras, {
             type: 'bar',
             data: {
-                labels: ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'],
+                labels: [],
                 datasets: [{
-                    data: [23500, 22800, 25200, 31000, 34500, 20000, 32000],
+                    data: [],
                     backgroundColor: '#3399ff',
                     borderRadius: 0,
                     barPercentage: 0.60,
@@ -266,18 +355,29 @@
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
-                plugins: { legend: { display: false } },
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: c => 'R$ ' + Math.round(c.parsed.y).toLocaleString('pt-BR')
+                        }
+                    }
+                },
                 scales: {
                     y: {
                         min: 0,
-                        max: 35000,
+                        max: 2000,
+                        beginAtZero: true,
                         border: { display: false },
                         grid: { color: '#e5e9f0' },
                         ticks: {
-                            stepSize: 5000,
                             color: '#555',
                             font: { family: 'Inter', size: 12 },
-                            callback: value => 'R$ ' + value.toLocaleString('pt-BR')
+                            callback: value => 'R$ ' + Number(value).toLocaleString('pt-BR', { maximumFractionDigits: 0 })
+                        },
+                        afterBuildTicks: axis => {
+                            axis.ticks = [0, 300, 600, 900, 1200, 1500, 1800, 2000]
+                                .map(value => ({ value: value }));
                         }
                     },
                     x: {
@@ -288,6 +388,139 @@
                 }
             }
         });
+
+        function carregarFaturamento7Dias() {
+            fetch(`/dash_operacional/faturamento-ultimos-7-dias/${ID_ESTACIONAMENTO}`)
+                .then(resp => {
+                    if (!resp.ok) throw new Error('Status ' + resp.status);
+                    return resp.json();
+                })
+                .then(linhas => {
+                    console.log('faturamento-ultimos-7-dias:', linhas);
+
+                    const porData = {};
+                    (Array.isArray(linhas) ? linhas : []).forEach(l => {
+                        porData[String(l.data)] = Number(l.faturamento) || 0;
+                    });
+
+                    const labels = [];
+                    const valores = [];
+                    for (let i = 6; i >= 0; i--) {
+                        const d = new Date();
+                        d.setHours(0, 0, 0, 0);
+                        d.setDate(d.getDate() - i);
+
+                        const ano = d.getFullYear();
+                        const mes = String(d.getMonth() + 1).padStart(2, '0');
+                        const dia = String(d.getDate()).padStart(2, '0');
+                        const chave = `${ano}-${mes}-${dia}`;
+
+                        labels.push(`${dia}/${mes}`);
+                        valores.push(Math.round(porData[chave] || 0));
+                    }
+
+                    graficoBarras.data.labels = labels;
+                    graficoBarras.data.datasets[0].data = valores;
+                    graficoBarras.update();
+                })
+                .catch(erro => console.error('Erro ao carregar faturamento dos últimos 7 dias:', erro));
+        }
+
+        // ===== Carrega KPIs de faturamento =====
+        carregarFaturamentoAtual();
+        carregarFaturamento7Dias();
+
+
+
+        // ALERTA
+        var niveis = {
+            critico: { titulo: "Ociosidade Crítica", texto: "Ociosidade acima de 80%", badge: "vermelho", rotulo: "Crítico" },
+            atencao: { titulo: "Ociosidade em Atenção", texto: "Ociosidade entre 50% e 80%", badge: "amarelo", rotulo: "Atenção" },
+            normal: { titulo: "Ociosidade Normal", texto: "Ociosidade abaixo de 50%", badge: "verde", rotulo: "Normal" }
+        };
+
+        kpi_alertas_dia.textContent = "Dia: " + new Date().toLocaleDateString("pt-BR");
+
+        function formatarHora(data) {
+            return data.toLocaleDateString("pt-BR") + " - " + data.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+        }
+
+        function montarLinha(alerta) {
+            var nivel = niveis[alerta.nivel];
+
+            return `
+                <tr>
+                    <td>
+                        <div class="alerta-bloco">
+                            <span class="titulo-alerta">${nivel.titulo}</span>
+                            <span class="desc-alerta">${nivel.texto} (${alerta.ociosidade}% - ${alerta.vagasLivres} de ${alerta.totalVagas} vagas livres)</span>
+                        </div>
+                    </td>
+                    <td>
+                        <div class="horario-bloco">
+                            <span class="status-badge ${nivel.badge}">${nivel.rotulo}</span>
+                            <span class="hora-texto">${alerta.hora}</span>
+                        </div>
+                    </td>
+                </tr>`;
+        }
+
+        function obterAlertasRecentes() {
+            fetch(`/alertas/recentes/${ID_ESTACIONAMENTO}`, { cache: "no-store" })
+                .then(function (resposta) {
+                    if (resposta.status == 200) {
+                        resposta.json().then(function (registros) {
+                            lista_alertas_recentes.innerHTML = "";
+
+                            for (var i = 0; i < registros.length; i++) {
+                                var dados = JSON.parse(registros[i].descricao);
+
+                                if (niveis[dados.nivel] != undefined) {
+                                    dados.hora = formatarHora(new Date(registros[i].dt_alerta));
+                                    lista_alertas_recentes.innerHTML += montarLinha(dados);
+                                }
+                            }
+
+                            if (lista_alertas_recentes.innerHTML == "") {
+                                lista_alertas_recentes.innerHTML = '<tr><td colspan="2">Nenhum alerta registrado.</td></tr>';
+                            }
+                        });
+                    } else {
+                        lista_alertas_recentes.innerHTML = '<tr><td colspan="2">Erro ao carregar os alertas recentes.</td></tr>';
+                    }
+                })
+                .catch(function (erro) {
+                    console.error(`Erro ao obter os alertas recentes: ${erro.message}`);
+                });
+        }
+
+        function obterTotalAlertasHoje() {
+            fetch(`/alertas/total-hoje/${ID_ESTACIONAMENTO}`, { cache: "no-store" })
+                .then(function (resposta) {
+                    if (resposta.status == 200) {
+                        resposta.json().then(function (dados) {
+                            if (dados.totalAlertas == 1) {
+                                kpi_alertas.innerHTML = "1 Alerta Registrado";
+                            } else {
+                                kpi_alertas.innerHTML = dados.totalAlertas + " Alertas Registrados";
+                            }
+                        });
+                    } else {
+                        console.error("Erro ao obter o total de alertas do dia.");
+                    }
+                })
+                .catch(function (erro) {
+                    console.error(`Erro ao obter o total de alertas: ${erro.message}`);
+                });
+        }
+
+        function atualizacaoPeriodica() {
+            obterAlertasRecentes();
+            obterTotalAlertasHoje();
+            setTimeout(atualizacaoPeriodica, 5000);
+        }
+
+        atualizacaoPeriodica();
     </script>
 </body>
 

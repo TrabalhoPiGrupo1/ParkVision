@@ -5,9 +5,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>ParkVision - Visão estratégica</title>
+
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../CSS/visao_estrategica.css">
   <link rel="shortcut icon" href="../Assets/Icons/tagFoto.png" type="image/x-icon">
+
+  <script src="../js/sessao.js"></script>
+
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"
     integrity="sha512-SnH5WK+bZxgPHs44uWIX+LLJAJ9/2PkPKZ5QiAj6Ta86w+fsb2TkcmfRyVX3pBnMFcV7oQPJkl9QevSCWr3W6A=="
     crossorigin="anonymous" referrerpolicy="no-referrer">
@@ -16,34 +20,67 @@
 <body>
 
   <div class="layout">
+
     <aside class="sidebar">
-      <h1 class="logo"><img src="../Assets/Icons/logo_amarelo.png" alt="ParkVision"></h1>
+
+      <h1 class="logo">
+        <img src="../Assets/Icons/logo_amarelo.png" alt="ParkVision">
+      </h1>
+
       <p class="saudacao">Olá, Usuário!</p>
-      <div class="estacionamento-atual">Estacionamento Morumbi</div>
+
+      <div class="estacionamento-atual">
+        Estacionamento Morumbi
+      </div>
+
       <nav>
 
         <div class="nav-item">
           <i class="fa-solid fa-chevron-right"></i>
           <a href="./estacionamentos_acesso.html">Início</a>
         </div>
+
         <div class="nav-item">
           <i class="fa-solid fa-chevron-right"></i>
           <a href="./visao_estrategica.html">Dashboard</a>
         </div>
+
         <div class="nav-item">
           <i class="fa-solid fa-chevron-right"></i>
           <a href="./tela_alerta.html">Alertas</a>
         </div>
+
       </nav>
-      <button class="sair"><a href="../site_institucional.html">Sair</a></button>
+
+      <div class="acoes-sidebar">
+
+        <a href="https://parkvision.atlassian.net/jira/software/form/24501e25-ccdc-4d76-9b7d-ffdd8757224b?atlOrigin=eyJpIjoiZmNkZTJmODcwOWVmNDZhMTliMjAyMzhkZDgwNGFhZmEiLCJwIjoiaiJ9"
+          class="btn-suporte"
+          target="_blank"
+          rel="noopener noreferrer"
+          title="Suporte"
+          aria-label="Abrir formulário de suporte">
+
+          <img src="../Assets/Icons/support-icon.png" alt="Suporte">
+
+        </a>
+
+        <a href="../index.html" class="btn-sair" title="Sair" aria-label="Sair" onclick="limparSessao()">
+          <img src="../Assets/Icons/exit-icon.png" alt="Sair">
+        </a>
+
+      </div>
+
     </aside>
 
     <main class="conteudo">
 
       <header class="topo">
+
         <h2>Visão estratégica</h2>
 
         <div class="info-data">
+
           <select id="trocaDash" onchange="trocarDashboard(this.value)">
             <option value="./visao_estrategica.html" selected>Visão Estratégica</option>
             <option value="./visao_operacional.html">Visão Operacional</option>
@@ -52,248 +89,721 @@
           <div class="data-tarifa">
             <p>Tarifa: <b>R$15,00</b> Hora</p>
           </div>
+
         </div>
+
       </header>
 
-
       <section class="cards">
+
         <div class="card">
+
           <h3>TEMPO MÉDIO DE PERMANÊNCIA</h3>
-          <p1 class="destaque">2 Horas</p1>
-          <p class="pequeno"><b>Gasto médio: <span class="valor">R$30,00</span></b></p>
+
+          <p class="destaque" id="kpi-tempo-medio">--</p>
+
+          <p class="pequeno">
+            <b>Gasto médio: <span class="valor" id="kpi-gasto-medio">R$--</span></b>
+          </p>
+
           <p class="pequeno">Últimos 30 dias</p>
+
         </div>
 
         <div class="card">
+
           <h3>OCIOSIDADE MÉDIA</h3>
-          <p1 class="destaque">80%</p1>
-          <p class="pequeno"><b>Média de 80 vagas livres</b></p>
+
+          <p class="destaque" id="kpi-ociosidade-media">--%</p>
+
+          <p class="pequeno">
+            <b>Percentual médio de vagas livres</b>
+          </p>
+
           <p class="pequeno">Últimos 30 dias</p>
+
         </div>
 
         <div class="card">
+
           <h3>HORÁRIOS DE MAIOR OCIOSIDADE</h3>
-          <p1 class="destaque" id="kpi_horario">--</p1>
-          <p class="pequeno"><b id="kpi_horario_pct">--</b></p>
+
+          <p class="destaque" id="kpi-horario-maior-ociosidade">--</p>
+
+          <p class="pequeno">
+            <b id="kpi-horario-ociosidade-pct">--% de ociosidade média.</b>
+          </p>
+
           <p class="pequeno">Últimos 30 dias</p>
+
         </div>
+
       </section>
 
-
       <section class="linha-unica">
+
         <div class="caixa">
+
           <h3>Evolução histórica de ociosidade</h3>
-          <p class="sub">Comparativo da semana atual com as 3 semanas anteriores do mês</p>
+
+          <p class="sub">
+            Comparativo da semana atual com as 3 semanas anteriores do mês
+          </p>
+
           <div class="area-grafico">
             <canvas id="graficoEvolucao"></canvas>
           </div>
+
         </div>
+
       </section>
 
-
       <section class="linha-graficos">
+
         <div class="caixa">
+
           <h3>Ociosidade por horário</h3>
+
           <p class="sub">Percentual de vagas ociosas</p>
+
           <div class="area-grafico alto">
             <canvas id="graficoOciosidadeHorario"></canvas>
           </div>
+
         </div>
 
         <div class="caixa">
+
           <h3>Ociosidade média por dia da semana</h3>
+
           <p class="sub">Comparativo da ociosidade média da semana</p>
+
           <div class="area-grafico alto">
             <canvas id="graficoSemana"></canvas>
           </div>
+
         </div>
+
       </section>
 
     </main>
-  </div>
 
+  </div>
 
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@3.0.1/dist/chartjs-plugin-annotation.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
 
-    <script>
+  <script>
+
+    // =====================================================
+    // TROCAR DASHBOARD
+    // =====================================================
+
     function trocarDashboard(destino) {
       window.location.href = destino;
     }
 
-    if (window['chartjs-plugin-annotation']) {
-      Chart.register(window['chartjs-plugin-annotation']);
+    // =====================================================
+    // DADOS
+    // =====================================================
+
+    var idEstacionamento = sessionStorage.getItem("ID_ESTACIONAMENTO") || 1;
+    var baseApi = "/dashboard_estrategica";
+
+    var diasSemana = [
+      "Seg",
+      "Ter",
+      "Qua",
+      "Qui",
+      "Sex",
+      "Sáb",
+      "Dom"
+    ];
+
+    var nomesSemana = [
+      "Semana atual",
+      "Semana anterior",
+      "2 semanas atrás",
+      "3 semanas atrás"
+    ];
+
+    var coresSemana = [
+      "#3399ff",
+      "#1b3a5c",
+      "#7c5ce7",
+      "#9aa9bb"
+    ];
+
+    // =====================================================
+    // CONFIGURAÇÃO DOS GRÁFICOS
+    // =====================================================
+
+    if (window.ChartDataLabels) {
+      Chart.register(ChartDataLabels);
     }
 
-    const eixoPercentual = {
+    if (window["chartjs-plugin-annotation"]) {
+      Chart.register(window["chartjs-plugin-annotation"]);
+    }
+
+    var eixoPercentual = {
       min: 0,
       max: 100,
       ticks: {
         stepSize: 25,
-        callback: (valor) => valor + '%',
-        font: { size: 12 }
-      },
-      grid: { color: '#e8eef5' }
-    };
-
-    const eixoX = {
-      ticks: { font: { size: 12 } },
-      grid: { display: false }
-    };
-
-    // id do estacionamento vem da URL (?id=). Os cards antigos não mandam id, então usa 1 como padrão.
-    const idEstacionamento = new URLSearchParams(location.search).get('id') || 1;
-
-    // ===== Evolução histórica de ociosidade (dados vêm da API) =====
-    const nomesSemana = ['Semana atual', '1 semana atrás', '2 semanas atrás', '3 semanas atrás'];
-    const coresSemana = ['#1a73ff', '#66708E', '#f5a623', '#334155'];
-
-    const graficoEvolucao = new Chart(document.getElementById('graficoEvolucao'), {
-      type: 'line',
-      data: {
-        labels: ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'],
-        datasets: nomesSemana.map((nome, i) => ({
-          label: nome,
-          data: [null, null, null, null, null, null, null],
-          borderColor: coresSemana[i],
-          backgroundColor: coresSemana[i],
-          borderWidth: i === 0 ? 3 : 2,
-          tension: 0.1,
-          pointRadius: i === 0 ? 4 : 3,
-          spanGaps: true
-        }))
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: {
-          legend: {
-            position: 'bottom',
-            reverse: true,
-            labels: { usePointStyle: true, boxWidth: 8, padding: 20, font: { size: 11 } }
-          },
-          datalabels: { display: false }
+        callback: function (valor) {
+          return valor + "%";
         },
-        scales: { x: eixoX, y: eixoPercentual }
+        font: {
+          size: 12
+        }
+      },
+      grid: {
+        color: "#e8eef5"
       }
-    });
+    };
 
-    function carregarEvolucao() {
-      fetch(`/dashboard_estrategica/evolucao-ociosidade/${idEstacionamento}`)
-        .then(resposta => resposta.json())
-        .then(dados => {
-          dados.forEach(d => {
-            const semana = Number(d.semana);
-            const dia = Number(d.dia);
-            if (semana >= 0 && semana <= 3 && dia >= 0 && dia <= 6) {
-              graficoEvolucao.data.datasets[semana].data[dia] = Number(d.ociosidade_pct);
+    var eixoX = {
+      ticks: {
+        font: {
+          size: 12
+        }
+      },
+      grid: {
+        display: false
+      }
+    };
+
+    // =====================================================
+    // GRÁFICO DE EVOLUÇÃO HISTÓRICA
+    // =====================================================
+
+    var graficoEvolucao = new Chart(
+      document.getElementById("graficoEvolucao"),
+      {
+        type: "line",
+
+        data: {
+          labels: diasSemana,
+
+          datasets: nomesSemana.map(function (nome, indice) {
+            return {
+              label: nome,
+              data: Array(7).fill(null),
+              borderColor: coresSemana[indice],
+              backgroundColor: coresSemana[indice],
+              borderWidth: indice === 0 ? 3 : 2,
+              tension: 0.2,
+              pointRadius: indice === 0 ? 4 : 3,
+              spanGaps: true
+            };
+          })
+        },
+
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+
+          plugins: {
+            legend: {
+              position: "bottom",
+              reverse: true,
+
+              labels: {
+                usePointStyle: true,
+                boxWidth: 8,
+                padding: 20,
+                font: {
+                  size: 11
+                }
+              }
+            },
+
+            datalabels: {
+              display: false
             }
-          });
-          graficoEvolucao.update();
-        })
-        .catch(erro => console.error('#ERRO:', erro));
-    }
+          },
 
-    carregarEvolucao();
+          scales: {
+            x: eixoX,
+            y: eixoPercentual
+          }
+        }
+      }
+    );
 
-    // ===== Ociosidade por horário (dados vêm da API) =====
-    const graficoOciosidadeHorario = new Chart(document.getElementById('graficoOciosidadeHorario'), {
-      type: 'line',
-      data: {
-        labels: [],
-        datasets: [
-          {
-            label: 'Ociosidade',
+    // =====================================================
+    // GRÁFICO DE OCIOSIDADE POR HORÁRIO
+    // =====================================================
+
+    var graficoOciosidadeHorario = new Chart(
+      document.getElementById("graficoOciosidadeHorario"),
+      {
+        type: "line",
+
+        data: {
+          labels: [],
+
+          datasets: [{
+            label: "Ociosidade",
             data: [],
-            borderColor: '#3399ff',
-            backgroundColor: 'rgba(51, 153, 255, 0.15)',
+            borderColor: "#3399ff",
+            backgroundColor: "rgba(51, 153, 255, 0.15)",
             fill: true,
             tension: 0.4,
             pointRadius: 4,
-            pointBackgroundColor: '#3399ff'
-          },
-        ]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        layout: { padding: { top: 45 } },
-        plugins: {
-          legend: { display: false },
-          datalabels: { display: false },
-          annotation: {
-            clip: false,
-          }
+            pointBackgroundColor: "#3399ff"
+          }]
         },
-        scales: { x: eixoX, y: eixoPercentual }
+
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+
+          plugins: {
+            legend: {
+              display: false
+            },
+
+            datalabels: {
+              display: false
+            }
+          },
+
+          scales: {
+            x: eixoX,
+            y: eixoPercentual
+          }
+        }
       }
-    });
+    );
 
-    function carregarOciosidadePorHorario() {
-      fetch(`/dashboard_estrategica/ociosidade-horario/${idEstacionamento}`)
-        .then(resposta => resposta.json())
-        .then(dados => {
-          graficoOciosidadeHorario.data.labels = dados.map(d => String(d.hora).padStart(2, '0') + 'h');
-          graficoOciosidadeHorario.data.datasets[0].data = dados.map(d => Number(d.ociosidade_pct));
-          graficoOciosidadeHorario.update();
+    // =====================================================
+    // GRÁFICO DE OCIOSIDADE POR DIA DA SEMANA
+    // =====================================================
 
-          let melhor = null;
-          for (let i = 0; i < dados.length - 1; i++) {
-            if (Number(dados[i + 1].hora) !== Number(dados[i].hora) + 1) continue;
-            const media = (Number(dados[i].ociosidade_pct) + Number(dados[i + 1].ociosidade_pct)) / 2;
-            if (melhor === null || media > melhor.media) {
-              melhor = { inicio: Number(dados[i].hora), media: media };
+    var graficoSemana = new Chart(
+      document.getElementById("graficoSemana"),
+      {
+        type: "bar",
+
+        data: {
+          labels: diasSemana,
+
+          datasets: [{
+            label: "Ociosidade média",
+            data: Array(7).fill(0),
+            backgroundColor: "#1a73ff",
+            borderRadius: 3
+          }]
+        },
+
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+
+          layout: {
+            padding: {
+              top: 20
+            }
+          },
+
+          plugins: {
+            legend: {
+              display: false
+            },
+
+            datalabels: {
+              anchor: "end",
+              align: "end",
+              color: "#1b3a5c",
+
+              font: {
+                size: 11,
+                weight: "bold"
+              },
+
+              formatter: function (valor) {
+                return valor + "%";
+              }
+            }
+          },
+
+          scales: {
+            x: eixoX,
+
+            y: {
+              display: false,
+              min: 0,
+              max: 100
             }
           }
+        },
 
-          if (melhor) {
-            const ini = String(melhor.inicio).padStart(2, '0');
-            const fim = String(melhor.inicio + 2).padStart(2, '0');
-            kpi_horario.innerHTML = `${ini}h - ${fim}h`;
-            kpi_horario_pct.innerHTML = `${melhor.media.toFixed(0)}% de ociosidade média.`;
-          } else if (dados.length > 0) {
-            const unico = dados.reduce((a, b) => Number(b.ociosidade_pct) > Number(a.ociosidade_pct) ? b : a);
-            kpi_horario.innerHTML = `${String(unico.hora).padStart(2, '0')}h`;
-            kpi_horario_pct.innerHTML = `${Number(unico.ociosidade_pct).toFixed(0)}% de ociosidade média.`;
-          }
-        })
-        .catch(erro => console.error('#ERRO:', erro));
+        plugins: window.ChartDataLabels ? [ChartDataLabels] : []
+      }
+    );
+
+    // =====================================================
+    // FORMATAR TEMPO
+    // =====================================================
+
+    function formatarTempo(minutos) {
+
+      if (
+        minutos === null ||
+        minutos === undefined ||
+        !Number.isFinite(Number(minutos))
+      ) {
+        return "--";
+      }
+
+      minutos = Math.round(Number(minutos));
+
+      var horas = Math.floor(minutos / 60);
+      var mins = minutos % 60;
+
+      if (horas > 0 && mins > 0) {
+        return horas + "h " + mins + "min";
+      }
+
+      if (horas > 0) {
+        return horas + (horas === 1 ? " Hora" : " Horas");
+      }
+
+      return mins + " min";
     }
 
-    carregarOciosidadePorHorario();
+    // =====================================================
+    // FORMATAR MOEDA
+    // =====================================================
 
-    new Chart(document.getElementById('graficoSemana'), {
-      type: 'bar',
-      data: {
-        labels: ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'],
-        datasets: [{
-          data: [35, 40, 45, 52, 48, 30, 25],
-          backgroundColor: '#1a73ff',
-          borderRadius: 3
-        }]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        layout: { padding: { top: 20 } },
-        plugins: {
-          legend: { display: false },
-          datalabels: {
-            anchor: 'end',
-            align: 'end',
-            color: '#1b3a5c',
-            font: { size: 11, weight: 'bold' },
-            formatter: (valor) => valor + '%'
+    function formatarMoeda(valor) {
+
+      if (
+        valor === null ||
+        valor === undefined ||
+        !Number.isFinite(Number(valor))
+      ) {
+        return "R$--";
+      }
+
+      return Number(valor).toLocaleString("pt-BR", {
+        style: "currency",
+        currency: "BRL"
+      });
+    }
+
+    // =====================================================
+    // BUSCAR DADOS DA API
+    // =====================================================
+
+    function buscarJson(url) {
+
+      return fetch(url, {
+        cache: "no-store"
+      })
+
+        .then(function (resposta) {
+
+          if (!resposta.ok) {
+            throw new Error("Erro HTTP " + resposta.status);
           }
-        },
-        scales: {
-          x: eixoX,
-          y: { display: false, min: 0, max: 60 }
-        }
-      },
-      plugins: [ChartDataLabels]
+
+          return resposta.json();
+        });
+    }
+
+    // =====================================================
+    // ATUALIZAR KPI DE TEMPO MÉDIO
+    // =====================================================
+
+    function atualizarKpiTempoMedio() {
+
+      buscarJson(
+        baseApi + "/tempo-medio-permanencia/" + idEstacionamento
+      )
+
+        .then(function (dados) {
+
+          document.getElementById("kpi-tempo-medio").textContent =
+            formatarTempo(dados.tempo_medio_min);
+
+          document.getElementById("kpi-gasto-medio").textContent =
+            formatarMoeda(dados.gasto_medio);
+
+        })
+
+        .catch(function (erro) {
+
+          console.error(
+            "Erro ao carregar KPI de tempo médio de permanência:",
+            erro
+          );
+
+        });
+    }
+
+    // =====================================================
+    // ATUALIZAR GRÁFICO E KPIs DE OCIOSIDADE POR HORÁRIO
+    // =====================================================
+
+    function atualizarGraficosEIndicadoresOciosidade() {
+
+      buscarJson(
+        baseApi + "/ociosidade-horario/" + idEstacionamento
+      )
+
+        .then(function (dados) {
+
+          var registros = Array.isArray(dados) ? dados : [];
+
+          registros.sort(function (a, b) {
+            return Number(a.hora) - Number(b.hora);
+          });
+
+          // Atualizar gráfico de ociosidade por horário
+
+          graficoOciosidadeHorario.data.labels = registros.map(
+            function (registro) {
+              return String(registro.hora).padStart(2, "0") + "h";
+            }
+          );
+
+          graficoOciosidadeHorario.data.datasets[0].data = registros.map(
+            function (registro) {
+              return Number(registro.ociosidade_pct);
+            }
+          );
+
+          graficoOciosidadeHorario.update();
+
+          // Atualizar KPI de ociosidade média
+
+          if (registros.length > 0) {
+
+            var somaOciosidade = 0;
+
+            for (var i = 0; i < registros.length; i++) {
+              somaOciosidade += Number(registros[i].ociosidade_pct || 0);
+            }
+
+            var media = somaOciosidade / registros.length;
+
+            document.getElementById("kpi-ociosidade-media").textContent =
+              media.toFixed(1).replace(".", ",") + "%";
+
+            // Encontrar período de duas horas com maior ociosidade
+
+            var melhor = null;
+
+            for (var i = 0; i < registros.length - 1; i++) {
+
+              var horaAtual = Number(registros[i].hora);
+              var proximaHora = Number(registros[i + 1].hora);
+
+              if (proximaHora !== horaAtual + 1) {
+                continue;
+              }
+
+              var mediaDuasHoras =
+                (
+                  Number(registros[i].ociosidade_pct) +
+                  Number(registros[i + 1].ociosidade_pct)
+                ) / 2;
+
+              if (!melhor || mediaDuasHoras > melhor.media) {
+
+                melhor = {
+                  hora: horaAtual,
+                  media: mediaDuasHoras
+                };
+
+              }
+            }
+
+            // Exibir horário com maior ociosidade
+
+            if (melhor) {
+
+              document.getElementById("kpi-horario-maior-ociosidade").textContent =
+                String(melhor.hora).padStart(2, "0") +
+                "h - " +
+                String(melhor.hora + 2).padStart(2, "0") +
+                "h";
+
+              document.getElementById("kpi-horario-ociosidade-pct").textContent =
+                melhor.media.toFixed(1).replace(".", ",") +
+                "% de ociosidade média.";
+
+            } else {
+
+              var maior = registros[0];
+
+              for (var i = 1; i < registros.length; i++) {
+
+                if (
+                  Number(registros[i].ociosidade_pct) >
+                  Number(maior.ociosidade_pct)
+                ) {
+                  maior = registros[i];
+                }
+
+              }
+
+              document.getElementById("kpi-horario-maior-ociosidade").textContent =
+                String(maior.hora).padStart(2, "0") + "h";
+
+              document.getElementById("kpi-horario-ociosidade-pct").textContent =
+                Number(maior.ociosidade_pct).toFixed(1).replace(".", ",") +
+                "% de ociosidade média.";
+
+            }
+
+          }
+
+        })
+
+        .catch(function (erro) {
+
+          console.error(
+            "Erro ao carregar dados de ociosidade por horário:",
+            erro
+          );
+
+        });
+    }
+
+    // =====================================================
+    // ATUALIZAR EVOLUÇÃO HISTÓRICA DE OCIOSIDADE
+    // =====================================================
+
+    function atualizarEvolucaoOciosidade() {
+
+      buscarJson(
+        baseApi + "/evolucao-ociosidade/" + idEstacionamento
+      )
+
+        .then(function (dados) {
+
+          var registros = Array.isArray(dados) ? dados : [];
+
+          var semanas = [];
+
+          for (var i = 0; i < nomesSemana.length; i++) {
+            semanas.push(Array(7).fill(null));
+          }
+
+          // Organizar os registros por semana e dia
+
+          registros.forEach(function (registro) {
+
+            var semana = Number(registro.semana);
+            var dia = Number(registro.dia);
+            var percentual = Number(registro.ociosidade_pct);
+
+            if (
+              semana >= 0 &&
+              semana < 4 &&
+              dia >= 0 &&
+              dia < 7 &&
+              Number.isFinite(percentual)
+            ) {
+
+              semanas[semana][dia] = percentual;
+
+            }
+
+          });
+
+          // Atualizar somente o gráfico de evolução histórica
+
+          graficoEvolucao.data.datasets.forEach(function (dataset, indice) {
+            dataset.data = semanas[indice];
+          });
+
+          graficoEvolucao.update();
+
+        })
+
+        .catch(function (erro) {
+
+          console.error(
+            "Erro ao carregar evolução de ociosidade:",
+            erro
+          );
+
+        });
+    }
+
+    // =====================================================
+    // ATUALIZAR OCIOSIDADE MÉDIA POR DIA DA SEMANA
+    // =====================================================
+
+    function atualizarOciosidadePorDiaSemana() {
+
+      buscarJson(
+        baseApi + "/ociosidade-dia-semana/" + idEstacionamento
+      )
+
+        .then(function (dados) {
+
+          var registros = Array.isArray(dados) ? dados : [];
+
+          var valores = Array(7).fill(0);
+
+          registros.forEach(function (registro) {
+
+            var dia = Number(registro.dia);
+            var percentual = Number(registro.ociosidade_pct);
+
+            if (
+              dia >= 0 &&
+              dia <= 6 &&
+              Number.isFinite(percentual)
+            ) {
+
+              valores[dia] = percentual;
+
+            }
+
+          });
+
+          // Atualizar gráfico de segunda a domingo
+
+          graficoSemana.data.datasets[0].data = valores;
+
+          graficoSemana.update();
+
+        })
+
+        .catch(function (erro) {
+
+          console.error(
+            "Erro ao carregar ociosidade média por dia da semana:",
+            erro
+          );
+
+        });
+    }
+
+    // =====================================================
+    // CARREGAR DADOS AO ABRIR A PÁGINA
+    // =====================================================
+
+    window.addEventListener("load", function () {
+
+      atualizarKpiTempoMedio();
+
+      atualizarGraficosEIndicadoresOciosidade();
+
+      atualizarEvolucaoOciosidade();
+
+      atualizarOciosidadePorDiaSemana();
+
     });
+
   </script>
 
 </body>

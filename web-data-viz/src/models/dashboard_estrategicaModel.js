@@ -1,59 +1,87 @@
-const db = require("../config/database");
+var database = require("../database/config");
 
-async function evolucaoOciosidade(idEstacionamento) {
-  const [linhas] = await db.execute(
-    `SELECT 
-        FLOOR(DATEDIFF(CURDATE(), DATE(sm.dt_hora_leitura)) / 7) AS semana,
-        WEEKDAY(sm.dt_hora_leitura) AS dia,
-        ROUND(100 * AVG(sm.leitura_sensor = 0), 1) AS ociosidade_pct
-     FROM sensor_medida sm
-     JOIN vaga v ON v.id_vaga = sm.fk_vaga
-     WHERE v.fk_estacionamento = ?
-       AND sm.dt_hora_leitura >= DATE_SUB(CURDATE(), INTERVAL 27 DAY)
-       AND sm.dt_hora_leitura <= NOW()
-     GROUP BY semana, dia
-     ORDER BY semana, dia`,
-    [idEstacionamento]
-  );
-
-  return linhas;
+function ociosidadeMedia(idEstacionamento) {
+    var instrucaoSql = `
+        SELECT
+            ROUND(AVG(sm.leitura_sensor = 0) * 100, 1) AS ociosidade_media
+        FROM sensor_medida sm
+        JOIN vaga v ON sm.fk_vaga = v.id_vaga
+        WHERE v.fk_estacionamento = ${idEstacionamento}
+          AND sm.dt_hora_leitura >= DATE_SUB(NOW(), INTERVAL 30 DAY);
+    `;
+    return database.executar(instrucaoSql);
 }
 
-async function ociosidadePorHorario(idEstacionamento) {
-  const [linhas] = await db.execute(
-    `SELECT 
-        HOUR(sm.dt_hora_leitura) AS hora,
-        ROUND(100 * AVG(sm.leitura_sensor = 0), 1) AS ociosidade_pct
-     FROM sensor_medida sm
-     JOIN vaga v ON v.id_vaga = sm.fk_vaga
-     WHERE v.fk_estacionamento = ?
-     GROUP BY HOUR(sm.dt_hora_leitura)
-     ORDER BY hora`,
-    [idEstacionamento]
-  );
-
-  return linhas;
+function ociosidadePorHorario(idEstacionamento) {
+    var instrucaoSql = `
+        SELECT
+            HOUR(sm.dt_hora_leitura) AS hora,
+            ROUND(AVG(sm.leitura_sensor = 0) * 100, 1) AS ociosidade_pct
+        FROM sensor_medida sm
+        JOIN vaga v ON sm.fk_vaga = v.id_vaga
+        WHERE v.fk_estacionamento = ${idEstacionamento}
+          AND sm.dt_hora_leitura >= DATE_SUB(NOW(), INTERVAL 30 DAY)
+        GROUP BY HOUR(sm.dt_hora_leitura)
+        ORDER BY hora;
+    `;
+    return database.executar(instrucaoSql);
 }
 
-async function maiorOciosidade(idEstacionamento) {
-  const [linhas] = await db.execute(
-    `SELECT 
-        HOUR(sm.dt_hora_leitura) AS hora,
-        ROUND(100 * AVG(sm.leitura_sensor = 0), 1) AS ociosidade_pct
-     FROM sensor_medida sm
-     JOIN vaga v ON v.id_vaga = sm.fk_vaga
-     WHERE v.fk_estacionamento = ?
-     GROUP BY HOUR(sm.dt_hora_leitura)
-     ORDER BY ociosidade_pct DESC
-     LIMIT 1`,
-    [idEstacionamento]
-  );
+function evolucaoOciosidade(idEstacionamento) {
+    var instrucaoSql = `
+        SELECT
+            DATE(sm.dt_hora_leitura) AS data,
+            ROUND(AVG(sm.leitura_sensor = 0) * 100, 1) AS ociosidade_pct
+        FROM sensor_medida sm
+        JOIN vaga v ON sm.fk_vaga = v.id_vaga
+        WHERE v.fk_estacionamento = ${idEstacionamento}
+          AND sm.dt_hora_leitura >= DATE_SUB(NOW(), INTERVAL 30 DAY)
+        GROUP BY DATE(sm.dt_hora_leitura)
+        ORDER BY data;
+    `;
+    return database.executar(instrucaoSql);
+}
 
-  return linhas;
+function ociosidadePorDiaSemana(idEstacionamento) {
+    var instrucaoSql = `
+        SELECT
+            WEEKDAY(sm.dt_hora_leitura) AS dia,
+            ROUND(AVG(sm.leitura_sensor = 0) * 100, 1) AS ociosidade_pct
+        FROM sensor_medida sm
+        JOIN vaga v ON sm.fk_vaga = v.id_vaga
+        WHERE v.fk_estacionamento = ${idEstacionamento}
+          AND sm.dt_hora_leitura >= DATE_SUB(NOW(), INTERVAL 30 DAY)
+        GROUP BY WEEKDAY(sm.dt_hora_leitura)
+        ORDER BY dia;
+    `;
+    return database.executar(instrucaoSql);
+}
+
+// MySQL 8+ (usa LAG): tempo entre leitura 1 (entrada) e a próxima leitura 0 (saída) na mesma vaga
+function tempoMedioPermanencia(idEstacionamento) {
+    var instrucaoSql = `
+        SELECT
+            ROUND(AVG(TIMESTAMPDIFF(MINUTE, entrada, saida)), 0) AS tempo_medio_minutos
+        FROM (
+            SELECT
+                sm.leitura_sensor,
+                sm.dt_hora_leitura AS saida,
+                LAG(sm.leitura_sensor) OVER (PARTITION BY sm.fk_vaga ORDER BY sm.dt_hora_leitura) AS leitura_anterior,
+                LAG(sm.dt_hora_leitura) OVER (PARTITION BY sm.fk_vaga ORDER BY sm.dt_hora_leitura) AS entrada
+            FROM sensor_medida sm
+            JOIN vaga v ON sm.fk_vaga = v.id_vaga
+            WHERE v.fk_estacionamento = ${idEstacionamento}
+              AND sm.dt_hora_leitura >= DATE_SUB(NOW(), INTERVAL 30 DAY)
+        ) t
+        WHERE t.leitura_sensor = 0 AND t.leitura_anterior = 1;
+    `;
+    return database.executar(instrucaoSql);
 }
 
 module.exports = {
-  evolucaoOciosidade,
-  ociosidadePorHorario,
-  maiorOciosidade
+    ociosidadeMedia,
+    ociosidadePorHorario,
+    evolucaoOciosidade,
+    ociosidadePorDiaSemana,
+    tempoMedioPermanencia
 };

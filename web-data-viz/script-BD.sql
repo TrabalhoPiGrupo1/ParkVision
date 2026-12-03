@@ -254,3 +254,4 @@ INSERT INTO sensor_medida (leitura_sensor, dt_hora_leitura, fk_vaga) VALUES
 (0,'2026-11-29 12:00:00',1),(0,'2026-11-29 12:00:00',2),(0,'2026-11-29 12:00:00',3),(0,'2026-11-29 12:00:00',4);
 
 select * from leads;
+ 

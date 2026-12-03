@@ -16,14 +16,14 @@ async function buscarEmpresaDoUsuario(idUsuario) {
   return linhas[0] || null;
 }
 
-async function cadastrar({ nome, rua, bairro, cep, tarifa, fkEmpresa }) {
+async function cadastrar({ nome, rua, bairro, cep, fkEmpresa }) {
   const conexao = await db.getConnection();
 
   try {
-   
+
     await conexao.beginTransaction();
 
-   
+
     const [endereco] = await conexao.execute(
       "INSERT INTO endereco (logradouro, bairro, CEP) VALUES (?, ?, ?)",
       [rua, bairro, cep]
@@ -31,9 +31,9 @@ async function cadastrar({ nome, rua, bairro, cep, tarifa, fkEmpresa }) {
 
     const [estacionamento] = await conexao.execute(
       `INSERT INTO estacionamento
-         (nome, status_estacionamento, dt_cadastro, tarifa, fk_endereco, fk_empresa)
-       VALUES (?, 'ativo', CURDATE(), ?, ?, ?)`,
-      [nome, tarifa, endereco.insertId, fkEmpresa]
+     (nome, status_estacionamento, dt_cadastro, fk_endereco, fk_empresa)
+   VALUES (?, 'ativo', CURDATE(), ?, ?)`,
+      [nome, endereco.insertId, fkEmpresa]
     );
 
     await conexao.commit();

@@ -1,18 +1,12 @@
-
 var express = require("express");
 var router = express.Router();
 
-var dashboardEstrategicaController = require("../controllers/dashboard_estrategicaController");
+var controller = require("../controllers/dashboard_estrategicaController");
 
-router.get("/evolucao-ociosidade/:idEstacionamento", function (req, res) {
-    dashboardEstrategicaController.buscarEvolucaoOciosidade(req, res);
-});
+router.get("/ociosidade-media/:idEstacionamento", controller.buscarOciosidadeMedia);
+router.get("/ociosidade-horario/:idEstacionamento", controller.buscarOciosidadePorHorario);
+router.get("/evolucao-ociosidade/:idEstacionamento", controller.buscarEvolucaoOciosidade);
+router.get("/ociosidade-dia-semana/:idEstacionamento", controller.buscarOciosidadePorDiaSemana);
+router.get("/tempo-medio-permanencia/:idEstacionamento", controller.buscarTempoMedioPermanencia);
 
-router.get("/ociosidade-horario/:idEstacionamento", function (req, res) {
-    dashboardEstrategicaController.buscarOciosidadePorHorario(req, res);
-});
-
-router.get("/maior-ociosidade/:idEstacionamento", function (req, res) {
-    dashboardEstrategicaController.buscarMaiorOciosidade(req, res);
-});
 module.exports = router;

@@ -25,6 +25,7 @@ var cadastroEstacionamentoRouter = require("./src/routes/cadastroEstacionamento"
 var dash_operacionalRouter = require("./src/routes/dash_operacional");
 var dashboardEstrategicaRouter = require("./src/routes/dash_estrategica");
 var cadastro_leadRouter = require("./src/routes/cadastro_lead");
+var alertasRouter = require("./src/routes/alertas");
 
 // ...
 
@@ -44,6 +45,7 @@ app.use("/cadastroEstacionamento", cadastroEstacionamentoRouter);
 app.use("/dash_operacional", dash_operacionalRouter);
 app.use("/dashboard_estrategica", dashboardEstrategicaRouter);
 app.use("/cadastro_lead", cadastro_leadRouter);
+app.use("/alertas", alertasRouter);
 
 
 app.listen(PORTA_APP, function () {
