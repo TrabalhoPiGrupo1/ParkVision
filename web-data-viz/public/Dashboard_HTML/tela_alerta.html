@@ -75,7 +75,6 @@
     }
 
     var historico = [];
-    var ultimoNivel = "";
 
     var niveis = {
       critico: { titulo: "Ociosidade Crítica", texto: "Ociosidade acima de 80%", badge: "vermelho", rotulo: "Crítico" },
@@ -128,16 +127,26 @@
       }
     }
 
-    function carregarHistorico() {
+    function lerDescricao(texto) {
+      try {
+        return JSON.parse(texto);
+      } catch (erro) {
+        return null;
+      }
+    }
+
+    // o histórico vem sempre do banco, por isso não some ao recarregar a página
+    function carregarHistorico(iniciarVerificacao) {
       fetch(`/alertas/historico/${ID_ESTACIONAMENTO}`, { cache: "no-store" })
         .then(function (resposta) {
           if (resposta.status == 200) {
             resposta.json().then(function (registros) {
+              historico = [];
 
               for (var i = 0; i < registros.length; i++) {
-                var dados = JSON.parse(registros[i].descricao);
+                var dados = lerDescricao(registros[i].descricao);
 
-                if (niveis[dados.nivel] != undefined) {
+                if (dados != null && niveis[dados.nivel] != undefined) {
                   historico.push({
                     nivel: dados.nivel,
                     ociosidade: dados.ociosidade,
@@ -148,12 +157,7 @@
                 }
               }
 
-              if (historico.length > 0) {
-                ultimoNivel = historico[0].nivel;
-              }
-
               exibirHistorico();
-              atualizacaoPeriodica();
             });
           } else {
             lista_alertas.innerHTML = '<tr><td colspan="2">Erro ao carregar o histórico de alertas.</td></tr>';
@@ -162,25 +166,22 @@
         .catch(function (erro) {
           console.error(`Erro ao carregar o histórico de alertas: ${erro.message}`);
           lista_alertas.innerHTML = '<tr><td colspan="2">Erro ao carregar o histórico de alertas.</td></tr>';
+        })
+        .finally(function () {
+          if (iniciarVerificacao) {
+            atualizacaoPeriodica();
+          }
         });
     }
 
+    // o servidor grava o alerta quando o nível muda; a tela só recarrega a lista
     function verificarOciosidade() {
       fetch(`/alertas/ociosidade/${ID_ESTACIONAMENTO}`, { cache: "no-store" })
         .then(function (resposta) {
           if (resposta.status == 200) {
             resposta.json().then(function (dados) {
-
-              if (dados.nivel != ultimoNivel) {
-                dados.hora = formatarHora(new Date());
-                historico.unshift(dados);
-
-                if (historico.length > 50) {
-                  historico.pop();
-                }
-
-                ultimoNivel = dados.nivel;
-                exibirHistorico();
+              if (dados.registrou) {
+                carregarHistorico(false);
               }
             });
           } else {
@@ -197,7 +198,7 @@
       setTimeout(atualizacaoPeriodica, 5000);
     }
 
-    carregarHistorico();
+    carregarHistorico(true);
   </script>
 </body>
 

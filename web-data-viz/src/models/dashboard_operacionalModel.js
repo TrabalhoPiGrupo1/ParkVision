@@ -143,6 +143,24 @@ function atualizarMeta(idEstacionamento, valorMeta, percentual) {
     return database.executar(instrucaoSql);
 }
 
+function meta(idEstacionamento) {
+    var instrucaoSql = `
+        SELECT meta_faturamento, percentual_meta
+        FROM estacionamento
+        WHERE id_estacionamento = ${idEstacionamento};
+    `;
+    return database.executar(instrucaoSql);
+}
+
+function atualizarMeta(idEstacionamento, valorMeta, percentual) {
+    var instrucaoSql = `
+        UPDATE estacionamento
+        SET meta_faturamento = ${valorMeta}, percentual_meta = ${percentual}
+        WHERE id_estacionamento = ${idEstacionamento};
+    `;
+    return database.executar(instrucaoSql);
+}
+
 module.exports = {
     meta,
     atualizarMeta,

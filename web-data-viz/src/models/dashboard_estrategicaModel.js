@@ -1,39 +1,23 @@
 
 var database = require("../database/config");
 
-// =====================================================
-// BUSCAR TARIFA
-// =====================================================
-
 function tarifa(idEstacionamento) {
-
     var instrucaoSql = `
         SELECT tarifa
         FROM estacionamento
         WHERE id_estacionamento = ${idEstacionamento};
     `;
-
     return database.executar(instrucaoSql);
 }
 
-// =====================================================
-// ATUALIZAR TARIFA
-// =====================================================
-
 function atualizarTarifa(idEstacionamento, valor) {
-
     var instrucaoSql = `
         UPDATE estacionamento
         SET tarifa = ${valor}
         WHERE id_estacionamento = ${idEstacionamento};
     `;
-
     return database.executar(instrucaoSql);
 }
-
-// =====================================================
-// OCIOSIDADE MÉDIA DOS ÚLTIMOS 30 DIAS
-// =====================================================
 
 function ociosidadeMedia(idEstacionamento) {
 
@@ -59,10 +43,6 @@ function ociosidadeMedia(idEstacionamento) {
 
     return database.executar(instrucaoSql);
 }
-
-// =====================================================
-// OCIOSIDADE POR HORÁRIO
-// =====================================================
 
 function ociosidadePorHorario(idEstacionamento) {
 

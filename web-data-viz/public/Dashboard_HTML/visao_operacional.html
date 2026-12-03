@@ -63,8 +63,7 @@
 
                     <div class="data-tarifa">
                         <p>Data: <span id="dataCabecalho"></span></p>
-                        <p class="tarifa-link">Tarifa: <b id="tarifa_valor" onclick="alterarTarifa()"
-                                title="Clique para alterar">--</b> Hora</p>
+                        <p class="tarifa-link">Tarifa: <b id="tarifa_valor" onclick="alterarTarifa()" title="Clique para alterar">--</b> Hora</p>
                     </div>
                 </div>
             </header>
@@ -596,6 +595,22 @@ setInterval(() => {
                 </tr>`;
         }
 
+        function lerDescricao(texto) {
+            try {
+                return JSON.parse(texto);
+            } catch (erro) {
+                return null;
+            }
+        }
+
+        // consulta a ociosidade: o servidor grava o alerta na tabela quando o nível muda
+        function verificarOciosidade() {
+            return fetch(`/alertas/ociosidade/${ID_ESTACIONAMENTO}`, { cache: "no-store" })
+                .catch(function (erro) {
+                    console.error(`Erro ao verificar a ociosidade: ${erro.message}`);
+                });
+        }
+
         function obterAlertasRecentes() {
             fetch(`/alertas/recentes/${ID_ESTACIONAMENTO}`, { cache: "no-store" })
                 .then(function (resposta) {
@@ -604,9 +619,9 @@ setInterval(() => {
                             lista_alertas_recentes.innerHTML = "";
 
                             for (var i = 0; i < registros.length; i++) {
-                                var dados = JSON.parse(registros[i].descricao);
+                                var dados = lerDescricao(registros[i].descricao);
 
-                                if (niveis[dados.nivel] != undefined) {
+                                if (dados != null && niveis[dados.nivel] != undefined) {
                                     dados.hora = formatarHora(new Date(registros[i].dt_alerta));
                                     lista_alertas_recentes.innerHTML += montarLinha(dados);
                                 }
@@ -646,8 +661,10 @@ setInterval(() => {
         }
 
         function atualizacaoPeriodica() {
-            obterAlertasRecentes();
-            obterTotalAlertasHoje();
+            verificarOciosidade().then(function () {
+                obterAlertasRecentes();
+                obterTotalAlertasHoje();
+            });
             setTimeout(atualizacaoPeriodica, 5000);
         }
 

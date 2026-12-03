@@ -10,38 +10,91 @@ function classificarOciosidade(ociosidade) {
     }
 }
 
-function buscarOciosidade(req, res) {
+// evita gravar o mesmo alerta duas vezes quando duas telas consultam ao mesmo tempo
+var gravandoAlerta = {};
+
+function nivelDoUltimoAlerta(linhas) {
+    if (!linhas || linhas.length == 0) {
+        return "";
+    }
+
+    try {
+        return JSON.parse(linhas[0].descricao).nivel || "";
+    } catch (erro) {
+        return "";
+    }
+}
+
+// grava na tabela alerta quando o nível muda em relação ao último alerta gravado
+async function registrarAlertaSeMudou(idEstacionamento, dados) {
+    if (gravandoAlerta[idEstacionamento]) {
+        return false;
+    }
+
+    gravandoAlerta[idEstacionamento] = true;
+
+    try {
+        var ultimoAlerta = await alertaModel.buscarUltimoAlerta(idEstacionamento);
+
+        if (nivelDoUltimoAlerta(ultimoAlerta) == dados.nivel) {
+            return false;
+        }
+
+        var leitura = await alertaModel.buscarUltimaLeitura(idEstacionamento);
+        var idLeitura = leitura[0].id_sensor_medida;
+
+        if (idLeitura == null) {
+            return false;
+        }
+
+        var descricao = JSON.stringify({
+            nivel: dados.nivel,
+            ociosidade: dados.ociosidade,
+            vagasLivres: dados.vagasLivres,
+            totalVagas: dados.totalVagas
+        });
+
+        await alertaModel.inserirAlerta(descricao, idLeitura);
+        return true;
+    } finally {
+        gravandoAlerta[idEstacionamento] = false;
+    }
+}
+
+async function buscarOciosidade(req, res) {
     var idEstacionamento = Number(req.params.idEstacionamento);
 
-    if (!Number.isInteger(idEstacionamento)) {
+    if (!Number.isInteger(idEstacionamento) || idEstacionamento <= 0) {
         res.status(400).send("O id do estacionamento é inválido!");
         return;
     }
 
-    alertaModel.buscarOciosidade(idEstacionamento)
-        .then(function (resultado) {
-            var totalVagas = Number(resultado[0].total_vagas);
-            var vagasLivres = Number(resultado[0].vagas_livres);
+    try {
+        var resultado = await alertaModel.buscarOciosidade(idEstacionamento);
+        var totalVagas = Number(resultado[0].total_vagas);
+        var vagasLivres = Number(resultado[0].vagas_livres);
 
-            if (totalVagas == 0) {
-                res.status(204).send("Nenhuma leitura encontrada para esse estacionamento!");
-                return;
-            }
+        if (totalVagas == 0) {
+            res.status(204).send("Nenhuma leitura encontrada para esse estacionamento!");
+            return;
+        }
 
-            var ociosidade = Math.round((vagasLivres / totalVagas) * 1000) / 10;
+        var ociosidade = Math.round((vagasLivres / totalVagas) * 1000) / 10;
 
-            res.status(200).json({
-                totalVagas: totalVagas,
-                vagasLivres: vagasLivres,
-                ociosidade: ociosidade,
-                nivel: classificarOciosidade(ociosidade)
-            });
-        })
-        .catch(function (erro) {
-            console.log(erro);
-            console.log("Houve um erro ao buscar a ociosidade: ", erro.sqlMessage);
-            res.status(500).json(erro.sqlMessage);
-        });
+        var dados = {
+            totalVagas: totalVagas,
+            vagasLivres: vagasLivres,
+            ociosidade: ociosidade,
+            nivel: classificarOciosidade(ociosidade)
+        };
+
+        dados.registrou = await registrarAlertaSeMudou(idEstacionamento, dados);
+
+        res.status(200).json(dados);
+    } catch (erro) {
+        console.log("Houve um erro ao buscar a ociosidade: ", erro);
+        res.status(500).json(erro.sqlMessage || erro.message || String(erro));
+    }
 }
 
 function buscarHistorico(req, res) {

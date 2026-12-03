@@ -21,7 +21,7 @@ const serial = async (
     let poolBancoDados = mysql.createPool(
         {
             host: 'localhost',
-            user: 'aluno',
+            user: 'user_parkvision',
             password: 'Sptech#2024',
             database: 'parkVision',
             port: 3307
@@ -52,7 +52,7 @@ const serial = async (
     arduino.pipe(new serialport.ReadlineParser({ delimiter: '\r\n' })).on('data', async (data) => {
         const valores = data.split(';');
         const sensorDigital = parseInt(valores[0]);
-        const sensorDigital1 = sensorDigital === 1 ? 0 : 1;
+        const sensorDigital1 = sensorDigital;
         const sensorDigital2 = sensorDigital;
 
         // armazena os valores dos sensores nos arrays correspondentes

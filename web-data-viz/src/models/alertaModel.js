@@ -58,9 +58,46 @@ function contarAlertasHoje(idEstacionamento) {
     return database.executar(instrucaoSql);
 }
 
+function buscarUltimoAlerta(idEstacionamento) {
+    var instrucaoSql = `
+        SELECT a.id_alerta, a.descricao
+        FROM alerta a
+        JOIN sensor_medida sm ON sm.id_sensor_medida = a.fk_sensor_medida
+        JOIN vaga v ON v.id_vaga = sm.fk_vaga
+        WHERE v.fk_estacionamento = ${idEstacionamento}
+        ORDER BY a.dt_alerta DESC, a.id_alerta DESC
+        LIMIT 1;
+    `;
+    return database.executar(instrucaoSql);
+}
+
+function buscarUltimaLeitura(idEstacionamento) {
+    var instrucaoSql = `
+        SELECT MAX(sm.id_sensor_medida) AS id_sensor_medida
+        FROM sensor_medida sm
+        JOIN vaga v ON v.id_vaga = sm.fk_vaga
+        WHERE v.fk_estacionamento = ${idEstacionamento};
+    `;
+    return database.executar(instrucaoSql);
+}
+
+function inserirAlerta(descricao, fkSensorMedida) {
+    // descricao é montada no servidor (JSON só com números e nível conhecido)
+    var descricaoSegura = String(descricao).replace(/'/g, "''");
+    var instrucaoSql = `
+        INSERT INTO alerta (dt_alerta, descricao, fk_sensor_medida)
+        VALUES (NOW(), '${descricaoSegura}', ${Number(fkSensorMedida)});
+    `;
+    console.log("Executando a instrução SQL: \n" + instrucaoSql);
+    return database.executar(instrucaoSql);
+}
+
 module.exports = {
     buscarOciosidade,
     buscarHistorico,
     buscarRecentes,
-    contarAlertasHoje
+    contarAlertasHoje,
+    buscarUltimoAlerta,
+    buscarUltimaLeitura,
+    inserirAlerta
 };
