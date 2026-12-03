@@ -26,7 +26,9 @@
                     <li><a href="#processo">Processo</a></li>
                     <li><a href="#simulador">Simulador</a></li>
                     <li><a href="#contato">Contato</a></li>
-                    <li><a href="https://parkvision.atlassian.net/jira/software/form/24501e25-ccdc-4d76-9b7d-ffdd8757224b">Suporte</a></li>
+                    <li><a
+                            href="https://parkvision.atlassian.net/jira/software/form/24501e25-ccdc-4d76-9b7d-ffdd8757224b">Suporte</a>
+                    </li>
                 </ul>
             </nav>
 
@@ -327,7 +329,8 @@
             <a href="#processo">Processo</a>
             <a href="#simulador">Simulador</a>
             <a href="#contato">Contato</a>
-            <a href="https://parkvision.atlassian.net/jira/software/form/24501e25-ccdc-4d76-9b7d-ffdd8757224b">Suporte</a>
+            <a
+                href="https://parkvision.atlassian.net/jira/software/form/24501e25-ccdc-4d76-9b7d-ffdd8757224b">Suporte</a>
         </div>
 
     </div>
@@ -431,13 +434,36 @@
                 i++;
             }
 
-            if (achou) {
-                mensagemEmail.innerHTML =
-                    `<p class="email-enviado">E-mail enviado para ${email}!</p>`;
-            } else {
+            if (!achou) {
                 mensagemEmail.innerHTML =
                     `<p class="email-invalido"><b>E-mail inválido!</b></p>`;
+                return;
             }
+
+            // email válido: envia para o servidor
+            fetch("/cadastro_lead", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ emailServer: email })
+            })
+                .then(function (resposta) {
+                    if (resposta.ok) {
+                        mensagemEmail.innerHTML =
+                            `<p class="email-enviado">E-mail enviado para ${email}!</p>`;
+                        inputEmail.value = "";
+                    } else if (resposta.status == 409) {
+                        mensagemEmail.innerHTML =
+                            `<p class="email-invalido"><b>Esse e-mail já está cadastrado!</b></p>`;
+                    } else {
+                        mensagemEmail.innerHTML =
+                            `<p class="email-invalido"><b>Erro ao enviar. Tente novamente.</b></p>`;
+                    }
+                })
+                .catch(function (erro) {
+                    console.log("Erro no fetch:", erro);
+                    mensagemEmail.innerHTML =
+                        `<p class="email-invalido"><b>Não foi possível conectar ao servidor.</b></p>`;
+                });
         }
     </script>
 
