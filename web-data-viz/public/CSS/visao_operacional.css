@@ -568,3 +568,13 @@ a:hover {
   height: 24px;
   object-fit: contain;
 }
+
+.tarifa-link {
+  color: #3399ff;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.tarifa-link:hover {
+  color: #1b3a5c;
+}

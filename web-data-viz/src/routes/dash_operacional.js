@@ -23,4 +23,14 @@ router.get("/faturamento-ultimos-7-dias/:idEstacionamento", function (req, res) 
     dashboardOperacionalController.faturamentoUltimos7Dias(req, res);
 });
 
+// GET meta de faturamento
+router.get("/meta/:idEstacionamento", function (req, res) {
+    dashboardOperacionalController.meta(req, res);
+});
+
+// PUT meta de faturamento
+router.put("/meta/:idEstacionamento", function (req, res) {
+    dashboardOperacionalController.atualizarMeta(req, res);
+});
+
 module.exports = router;
