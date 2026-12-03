@@ -10,7 +10,7 @@ async function buscarEmpresaPorCodigo(codigoValidacao) {
 
 async function buscarEmpresaDoUsuario(idUsuario) {
   const [linhas] = await db.execute(
-    "SELECT fk_empresa AS id_empresa FROM usuario WHERE id_funcionario_usuario = ?",
+    "SELECT fk_empresa AS id_empresa FROM usuario WHERE id_usuario = ?",
     [idUsuario]
   );
   return linhas[0] || null;
@@ -57,7 +57,7 @@ async function listarPorUsuario(idUsuario) {
             DATE_FORMAT(e.dt_cadastro, '%d/%m/%Y') AS dt_cadastro
        FROM estacionamento e
        JOIN usuario u ON u.fk_empresa = e.fk_empresa
-      WHERE u.id_funcionario_usuario = ?
+      WHERE u.id_usuario = ?
         AND e.status_estacionamento = 'ativo'
       ORDER BY e.id_estacionamento`,
     [idUsuario]

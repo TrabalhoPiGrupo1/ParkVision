@@ -4,7 +4,7 @@ function autenticar(email, senha) {
     console.log("ACESSEI O USUARIO MODEL \n \n\t\t >> Se aqui der erro de 'Error: connect ECONNREFUSED',\n \t\t >> verifique suas credenciais de acesso ao banco\n \t\t >> e se o servidor de seu BD está rodando corretamente. \n\n function entrar(): ", email, senha)
     
     var instrucaoSql = `
-        SELECT u.id_funcionario_usuario, u.nome, u.email, e.codigo_validacao as UsuarioId 
+        SELECT u.id_usuario, u.nome, u.email, e.codigo_validacao as UsuarioId 
         FROM usuario AS u
         JOIN empresa AS e
         ON e.id_empresa = u.fk_empresa

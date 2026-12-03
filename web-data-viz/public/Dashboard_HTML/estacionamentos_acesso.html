@@ -45,10 +45,12 @@
 
 
   <script>
-    const idUsuario = sessionStorage.ID_USUARIO;
+    // Garantir que o ID do usuário seja um número válido
+    const rawIdUsuario = sessionStorage.ID_USUARIO;
+    const idUsuario = rawIdUsuario ? Number(rawIdUsuario) : NaN;
 
-
-    if (!idUsuario) {
+    if (!isFinite(idUsuario) || idUsuario <= 0) {
+      // Se o ID estiver ausente, inválido ou for a string "undefined", redireciona ao login
       window.location = "../login.html";
     }
 
