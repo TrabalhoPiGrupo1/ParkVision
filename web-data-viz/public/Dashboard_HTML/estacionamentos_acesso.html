@@ -34,7 +34,6 @@
         <p class="data">Data: 29/10/2026</p>
       </div>
 
-      <!-- Os cards são criados pelo JavaScript (listarEstacionamentos) -->
       <div class="cards" id="lista_cards"></div>
 
       <a href="tela_cadastro.html" class="btn-adicionar">
@@ -45,12 +44,10 @@
 
 
   <script>
-    // Garantir que o ID do usuário seja um número válido
     const rawIdUsuario = sessionStorage.ID_USUARIO;
     const idUsuario = rawIdUsuario ? Number(rawIdUsuario) : NaN;
 
     if (!isFinite(idUsuario) || idUsuario <= 0) {
-      // Se o ID estiver ausente, inválido ou for a string "undefined", redireciona ao login
       window.location = "../login.html";
     }
 
@@ -72,7 +69,6 @@ if (nomeUsuario) {
             link.href = `./visao_estrategica.html?id=${est.id_estacionamento}`;
             link.className = "card-link";
 
-            // AQUI: guarda o id do estacionamento clicado para as dashboards usarem
             link.addEventListener("click", function () {
               sessionStorage.ID_ESTACIONAMENTO = est.id_estacionamento;
             });

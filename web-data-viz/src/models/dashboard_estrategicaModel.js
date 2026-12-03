@@ -236,6 +236,14 @@ function tempoMedioPermanencia(idEstacionamento) {
     return database.executar(instrucaoSql);
 }
 
+
+function buscarNomeEstacionamento(idEstacionamento) {
+
+    var instrucaoSql = ` SELECT nome from estacionamento where id_estacionamento = ${idEstacionamento}`;
+
+    return database.executar(instrucaoSql);
+}
+
 // =====================================================
 // EXPORTAÇÕES
 // =====================================================
@@ -247,5 +255,6 @@ module.exports = {
     ociosidadePorHorario,
     evolucaoOciosidade,
     ociosidadePorDiaSemana,
-    tempoMedioPermanencia
+    tempoMedioPermanencia,
+    buscarNomeEstacionamento
 };

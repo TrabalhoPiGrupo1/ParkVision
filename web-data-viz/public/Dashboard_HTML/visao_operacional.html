@@ -162,7 +162,6 @@
             window.location.href = destino;
         }
 
-        // ===== Nome do usuário e do estacionamento =====
         const nomeUsuario = sessionStorage.NOME_USUARIO;
         if (nomeUsuario) {
             document.getElementById('saudacao').textContent = `Olá, ${nomeUsuario}`;
@@ -173,8 +172,25 @@
             document.getElementById('nome_estacionamento').textContent = nomeEstacionamento;
         }
 
+        function buscarNome() {
+            fetch(`/dash_operacional/nomeEstacionamento/${ID_ESTACIONAMENTO}`)
+                .then(resp => {
+                    if (!resp.ok) throw new Error('Status ' + resp.status);
+                    return resp.json();
+                })
+                .then(dados => {
+                    const nome = (dados && dados.nome) ? dados.nome : '';
+                    const el = document.getElementById('nome_estacionamento');
+                    if (el) el.textContent = nome || (sessionStorage.NOME_ESTACIONAMENTO || '—');
+                    if (nome) sessionStorage.NOME_ESTACIONAMENTO = nome;
+                })
+                .catch(erro => console.error('Erro ao carregar nome do estacionamento:', erro));
+        }
+
         const idSalvo = Number(sessionStorage.ID_ESTACIONAMENTO);
         const ID_ESTACIONAMENTO = Number.isInteger(idSalvo) && idSalvo > 0 ? idSalvo : 1;
+
+        buscarNome();
 
         const hoje = new Date().toLocaleDateString('pt-BR');
         const elDia = document.getElementById('diaOcupacao');
@@ -182,7 +198,6 @@
         if (elDia) elDia.innerText = 'Dia: ' + hoje;
         if (elData) elData.innerText = hoje;
 
-        // ===== KPI de faturamento / meta =====
         const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
             'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
 
@@ -316,7 +331,6 @@
         carregarMetaSalva();
         atualizarKpiMeta(valMetaFaturamento, valMinimoEsperado);
 
-        // ===== KPI: Ocupação atual (donut) =====
         const ctxOcupacao = document.getElementById('grafOcupacao').getContext('2d');
         const graficoOcupacao = new Chart(ctxOcupacao, {
             type: 'doughnut',
@@ -350,14 +364,12 @@
                     const total = Number(dados.total_vagas) || 0;
                     const ocupadas = Number(dados.vagas_ocupadas) || 0;
 
-                    // vaga sem nenhuma leitura conta como livre
                     graficoOcupacao.data.datasets[0].data = [ocupadas, total - ocupadas];
                     graficoOcupacao.update();
                 })
                 .catch(erro => console.error('Erro ao carregar ocupação atual:', erro));
         }
 
-        // ===== Gráfico: Ocupação ao longo do dia (linha) =====
         const HORAS = [8, 10, 12, 14, 16, 18, 20];
         const ctxLinha = document.getElementById('graficoLinha').getContext('2d');
         const graficoLinha = new Chart(ctxLinha, {
@@ -410,7 +422,6 @@
             carregarOcupacaoPorHorario();
         }, 5000);
 
-        // ===== Gráfico: faturamento estimado dos últimos 7 dias =====
         const ctxBarras = document.getElementById('graficoBarras').getContext('2d');
         const graficoBarras = new Chart(ctxBarras, {
             type: 'bar',
@@ -455,44 +466,53 @@
             }
         });
 
-        function carregarFaturamento7Dias() {
-            fetch(`/dash_operacional/faturamento-ultimos-7-dias/${ID_ESTACIONAMENTO}`)
-                .then(resp => {
-                    if (!resp.ok) throw new Error('Status ' + resp.status);
-                    return resp.json();
-                })
-                .then(linhas => {
-                    console.log('faturamento-ultimos-7-dias:', linhas);
 
-                    const porData = {};
-                    (Array.isArray(linhas) ? linhas : []).forEach(l => {
-                        porData[String(l.data)] = Number(l.faturamento) || 0;
-                    });
 
-                    const labels = [];
-                    const valores = [];
-                    for (let i = 6; i >= 0; i--) {
-                        const d = new Date();
-                        d.setHours(0, 0, 0, 0);
-                        d.setDate(d.getDate() - i);
+function carregarFaturamento7Dias() {
+    fetch(`/dash_operacional/faturamento-ultimos-7-dias/${ID_ESTACIONAMENTO}`)
+        .then(resp => {
+            if (!resp.ok) throw new Error('Status ' + resp.status);
+            return resp.json();
+        })
+        .then(linhas => {
+            console.log('faturamento-ultimos-7-dias:', linhas);
 
-                        const ano = d.getFullYear();
-                        const mes = String(d.getMonth() + 1).padStart(2, '0');
-                        const dia = String(d.getDate()).padStart(2, '0');
-                        const chave = `${ano}-${mes}-${dia}`;
+            const porData = {};
 
-                        labels.push(`${dia}/${mes}`);
-                        valores.push(Math.round(porData[chave] || 0));
-                    }
+            linhas.forEach(l => {
+                const chave = String(l.data).substring(0, 10);
+                porData[chave] = Number(l.faturamento) || 0;
+            });
 
-                    graficoBarras.data.labels = labels;
-                    graficoBarras.data.datasets[0].data = valores;
-                    graficoBarras.update();
-                })
-                .catch(erro => console.error('Erro ao carregar faturamento dos últimos 7 dias:', erro));
-        }
+            const labels = [];
+            const valores = [];
 
-        // ===== Tarifa (lê e altera no banco) =====
+            for (let i = 6; i >= 0; i--) {
+                const d = new Date();
+                d.setHours(0, 0, 0, 0);
+                d.setDate(d.getDate() - i);
+
+                const ano = d.getFullYear();
+                const mes = String(d.getMonth() + 1).padStart(2, '0');
+                const dia = String(d.getDate()).padStart(2, '0');
+
+                const chave = `${ano}-${mes}-${dia}`;
+
+                labels.push(`${dia}/${mes}`);
+                valores.push(porData[chave] || 0);
+            }
+
+            console.log('Valores do gráfico:', valores);
+
+            graficoBarras.data.labels = labels;
+            graficoBarras.data.datasets[0].data = valores;
+            graficoBarras.update();
+        })
+        .catch(erro => {
+            console.error('Erro ao carregar faturamento dos últimos 7 dias:', erro);
+        });
+}
+
         let tarifaNumero = 0;
 
         function carregarTarifa() {
@@ -514,10 +534,8 @@
                 String(tarifaNumero).replace('.', ',')
             );
 
-            // clicou em Cancelar
             if (resposta === null) return;
 
-            // aceita vírgula ou ponto
             const novaTarifa = Number(resposta.trim().replace(',', '.'));
 
             if (resposta.trim() === '' || isNaN(novaTarifa) || novaTarifa < 0 || novaTarifa > 999.99) {
@@ -545,24 +563,15 @@
                 });
         }
 
-        // ===== Carrega KPIs de faturamento =====
-        carregarTarifa();
-        carregarFaturamentoAtual();
-        carregarFaturamento7Dias();
-
-        // ===== Carrega KPIs de faturamento =====
 carregarTarifa();
 carregarFaturamentoAtual();
 carregarFaturamento7Dias();
 
-// Atualiza o gráfico de faturamento a cada 30 segundos
 setInterval(() => {
     carregarFaturamento7Dias();
 }, 30000);
 
 
-
-        // ALERTA
         var niveis = {
             critico: { titulo: "Ociosidade Crítica", texto: "Ociosidade acima de 80%", badge: "vermelho", rotulo: "Crítico" },
             atencao: { titulo: "Ociosidade em Atenção", texto: "Ociosidade entre 50% e 80%", badge: "amarelo", rotulo: "Atenção" },
@@ -603,7 +612,6 @@ setInterval(() => {
             }
         }
 
-        // consulta a ociosidade: o servidor grava o alerta na tabela quando o nível muda
         function verificarOciosidade() {
             return fetch(`/alertas/ociosidade/${ID_ESTACIONAMENTO}`, { cache: "no-store" })
                 .catch(function (erro) {

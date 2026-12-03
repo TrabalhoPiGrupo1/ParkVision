@@ -53,10 +53,7 @@
       <div class="acoes-sidebar">
 
         <a href="https://parkvision.atlassian.net/jira/software/form/24501e25-ccdc-4d76-9b7d-ffdd8757224b?atlOrigin=eyJpIjoiZmNkZTJmODcwOWVmNDZhMTliMjAyMzhkZDgwNGFhZmEiLCJwIjoiaiJ9"
-          class="btn-suporte"
-          target="_blank"
-          rel="noopener noreferrer"
-          title="Suporte"
+          class="btn-suporte" target="_blank" rel="noopener noreferrer" title="Suporte"
           aria-label="Abrir formulário de suporte">
 
           <img src="../Assets/Icons/support-icon.png" alt="Suporte">
@@ -85,8 +82,8 @@
           </select>
 
           <div class="data-tarifa">
-           <p>Data: <span id="dataCabecalho"></span></p>
-            <p class="tarifa-link">Tarifa: <b id="tarifa_valor"  onclick="alterarTarifa()"
+            <p>Data: <span id="dataCabecalho"></span></p>
+            <p class="tarifa-link">Tarifa: <b id="tarifa_valor" onclick="alterarTarifa()"
                 title="Clique para alterar">--</b> Hora</p>
           </div>
 
@@ -191,8 +188,10 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@3.0.1/dist/chartjs-plugin-annotation.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
+  <script
+    src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@3.0.1/dist/chartjs-plugin-annotation.min.js"></script>
+  <script
+    src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
 
   <script>
 
@@ -202,9 +201,9 @@
 
     var nomeUsuario = sessionStorage.NOME_USUARIO;
 
-        if (nomeUsuario) {
-            document.getElementById('saudacao').textContent = `Olá, ${nomeUsuario}`;
-        }
+    if (nomeUsuario) {
+      document.getElementById('saudacao').textContent = `Olá, ${nomeUsuario}`;
+    }
 
     var nomeEstacionamento = sessionStorage.NOME_ESTACIONAMENTO;
 
@@ -216,11 +215,11 @@
       window.location.href = destino;
     }
 
-        const hoje = new Date().toLocaleDateString('pt-BR');
-        const elDia = document.getElementById('diaOcupacao');
-        const elData = document.getElementById('dataCabecalho');
-        if (elDia) elDia.innerText = 'Dia: ' + hoje;
-        if (elData) elData.innerText = hoje;
+    const hoje = new Date().toLocaleDateString('pt-BR');
+    const elDia = document.getElementById('diaOcupacao');
+    const elData = document.getElementById('dataCabecalho');
+    if (elDia) elDia.innerText = 'Dia: ' + hoje;
+    if (elData) elData.innerText = hoje;
 
     // =====================================================
     // TARIFA
@@ -257,12 +256,10 @@
         String(tarifaNumero).replace(".", ",")
       );
 
-      // clicou em Cancelar
       if (resposta === null) {
         return;
       }
 
-      // aceita vírgula ou ponto
       var novaTarifa = Number(resposta.trim().replace(",", "."));
 
       if (resposta.trim() === "" || isNaN(novaTarifa) || novaTarifa < 0 || novaTarifa > 999.99) {
@@ -651,7 +648,6 @@
             return Number(a.hora) - Number(b.hora);
           });
 
-          // Atualizar gráfico de ociosidade por horário
 
           graficoOciosidadeHorario.data.labels = registros.map(
             function (registro) {
@@ -667,8 +663,6 @@
 
           graficoOciosidadeHorario.update();
 
-          // Atualizar KPI de ociosidade média
-
           if (registros.length > 0) {
 
             var somaOciosidade = 0;
@@ -682,7 +676,6 @@
             document.getElementById("kpi-ociosidade-media").textContent =
               media.toFixed(1).replace(".", ",") + "%";
 
-            // Encontrar período de duas horas com maior ociosidade
 
             var melhor = null;
 
@@ -710,8 +703,6 @@
 
               }
             }
-
-            // Exibir horário com maior ociosidade
 
             if (melhor) {
 
@@ -782,8 +773,6 @@
           for (var i = 0; i < nomesSemana.length; i++) {
             semanas.push(Array(7).fill(null));
           }
-
-          // Organizar os registros por semana e dia
 
           registros.forEach(function (registro) {
 
@@ -858,8 +847,6 @@
 
           });
 
-          // Atualizar gráfico de segunda a domingo
-
           graficoSemana.data.datasets[0].data = valores;
 
           graficoSemana.update();
@@ -874,6 +861,21 @@
           );
 
         });
+    }
+
+    function buscarNome() {
+      fetch(`/dashboard_estrategica/nomeEstacionamento/${idEstacionamento}`)
+        .then(resp => {
+          if (!resp.ok) throw new Error('Status ' + resp.status);
+          return resp.json();
+        })
+        .then(dados => {
+          const nome = (dados && dados.nome) ? dados.nome : '';
+          const el = document.getElementById('nome_estacionamento');
+          if (el) el.textContent = nome || '—';
+          if (nome) sessionStorage.setItem('parkingName', nome);
+        })
+        .catch(erro => console.error('Erro ao carregar nome do estacionamento:', erro));
     }
 
     // =====================================================
@@ -891,6 +893,8 @@
       atualizarEvolucaoOciosidade();
 
       atualizarOciosidadePorDiaSemana();
+
+      buscarNome();
 
     });
 

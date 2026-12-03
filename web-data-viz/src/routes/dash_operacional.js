@@ -33,4 +33,9 @@ router.put("/meta/:idEstacionamento", function (req, res) {
     dashboardOperacionalController.atualizarMeta(req, res);
 });
 
+// GET nome do estacionamento
+router.get("/nomeEstacionamento/:idEstacionamento", function (req, res) {
+    dashboardOperacionalController.buscarNomeEstacionamento(req, res);
+});
+
 module.exports = router;

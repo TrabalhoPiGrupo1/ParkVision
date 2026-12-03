@@ -65,6 +65,13 @@ function buscarTempoMedioPermanencia(req, res) {
     responder(req, res, model.tempoMedioPermanencia, "tempoMedioPermanencia", true);
 }
 
+
+
+function buscarNomeEstacionamento(req, res) {
+    // Valida id e retorna a primeira linha (objeto) com o campo 'nome'
+    responder(req, res, model.buscarNomeEstacionamento, "buscarNomeEstacionamento", true);
+}
+
 module.exports = {
     buscarTarifa,
     atualizarTarifa,
@@ -73,4 +80,5 @@ module.exports = {
     buscarEvolucaoOciosidade,
     buscarOciosidadePorDiaSemana,
     buscarTempoMedioPermanencia
+    ,buscarNomeEstacionamento
 };

@@ -104,6 +104,20 @@
             });
     }
 
+    function buscarNomeEstacionamento(req, res) {
+        var id = lerId(req, res);
+        if (id === null) return;
+
+        dashboardOperacionalModel.buscarNomeEstacionamento(id)
+            .then(function (resultado) {
+                res.status(200).json(resultado[0]);
+            })
+            .catch(function (erro) {
+                console.log("Erro ao buscar nome do estacionamento: ", erro.sqlMessage || erro);
+                res.status(500).json(erro.sqlMessage || erro);
+            });
+    }
+
     module.exports = {
         meta,
         atualizarMeta,
@@ -111,4 +125,5 @@
         ocupacaoPorHorario,
         faturamentoAtual,
         faturamentoUltimos7Dias
+        ,buscarNomeEstacionamento
     };
