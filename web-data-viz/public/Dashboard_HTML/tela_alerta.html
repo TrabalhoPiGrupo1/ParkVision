@@ -2,204 +2,390 @@
 <html lang="pt-br">
 
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ParkVision - Dashboard de Alertas</title>
-  <link
-    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;700&display=swap"
-    rel="stylesheet">
-  <link rel="stylesheet" href="../CSS/tela_alerta.css">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"
-    integrity="sha512-SnH5WK+bZxgPHs44uWIX+LLJAJ9/2PkPKZ5QiAj6Ta86w+fsb2TkcmfRyVX3pBnMFcV7oQPJkl9QevSCWr3W6A=="
-    crossorigin="anonymous" referrerpolicy="no-referrer">
-  <link rel="shortcut icon" href="../Assets/Icons/tagFoto.png" type="image/x-icon">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ParkVision - Dashboard de Alertas</title>
+
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;700&display=swap"
+        rel="stylesheet">
+
+    <link rel="stylesheet" href="../CSS/tela_alerta.css">
+
+    <link rel="stylesheet"
+        href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"
+        integrity="sha512-SnH5WK+bZxgPHs44uWIX+LLJAJ9/2PkPKZ5QiAj6Ta86w+fsb2TkcmfRyVX3pBnMFcV7oQPJkl9QevSCWr3W6A=="
+        crossorigin="anonymous"
+        referrerpolicy="no-referrer">
+
+    <link rel="shortcut icon"
+        href="../Assets/Icons/tagFoto.png"
+        type="image/x-icon">
+
+    <script src="../js/relogioSimulado.js"></script>
 
 </head>
 
 <body>
-  <div class="layout">
-    <aside class="sidebar">
-      <h1 class="logo"><img src="../Assets/Icons/logo_amarelo.png" alt="ParkVision"></h1>
-      <p class="saudacao">Olá, Usuário!</p>
-      <div class="estacionamento-atual">Estacionamento Morumbi</div>
-      <nav>
 
-        <div class="nav-item">
-          <i class="fa-solid fa-chevron-right"></i>
-          <a href="./estacionamentos_acesso.html">Inicio</a>
-        </div>
-        <div class="nav-item">
-          <i class="fa-solid fa-chevron-right"></i>
-          <a href="./visao_estrategica.html">Dashboard</a>
-        </div>
-        <div class="nav-item">
-          <i class="fa-solid fa-chevron-right"></i>
-          <a href="./tela_alerta.html">Alertas</a>
-        </div>
-      </nav>
-      <button class="sair"><a href="../site_institucional.html">Sair</a></button>
-    </aside>
+    <div class="layout">
 
-    <main class="conteudo">
-      <div class="topoConteudo">
-        <h2 class="titulo">Alertas do Sistema</h2>
-        <span class="data" id="data_hoje"></span>
-      </div>
+        <aside class="sidebar">
 
-      <section class="caixa-alertas">
-        <div class="cabecalho-caixa">
-          <h3>Alertas Recentes</h3>
-          <p class="sub">Monitoramento de ocorrências em tempo real</p>
-        </div>
+            <h1 class="logo">
+                <img src="../Assets/Icons/logo_amarelo.png"
+                    alt="ParkVision">
+            </h1>
 
-        <div class="tabela-container">
-<table class="tabela-alertas">
-        <thead>
-            <tr>
-                <th>Ocorrência / Descrição</th>
-                <th>Status / Horário</th>
-            </tr>
-        </thead>
-        <tbody id="lista_alertas"></tbody>
-    </table>
-        </div>
-      </section>
-    </main>
-  </div>
+            <p class="saudacao">Olá, Usuário!</p>
 
+            <div class="estacionamento-atual"></div>
 
-  <script>
-    var ID_ESTACIONAMENTO = sessionStorage.ID_ESTACIONAMENTO;
-    if (ID_ESTACIONAMENTO == undefined) {
-      ID_ESTACIONAMENTO = 1;
-    }
+            <nav>
 
-    var historico = [];
+                <div class="nav-item">
+                    <i class="fa-solid fa-chevron-right"></i>
+                    <a href="./estacionamentos_acesso.html">
+                        Inicio
+                    </a>
+                </div>
 
-    var niveis = {
-      critico: { titulo: "Ociosidade Crítica", texto: "Ociosidade acima de 80%", badge: "vermelho", rotulo: "Crítico" },
-      atencao: { titulo: "Ociosidade em Atenção", texto: "Ociosidade entre 50% e 80%", badge: "amarelo", rotulo: "Atenção" },
-      normal: { titulo: "Ociosidade Normal", texto: "Ociosidade abaixo de 50%", badge: "verde", rotulo: "Normal" }
-    };
+                <div class="nav-item">
+                    <i class="fa-solid fa-chevron-right"></i>
+                    <a href="./visao_estrategica.html">
+                        Dashboard
+                    </a>
+                </div>
 
-    var nomeUsuario = sessionStorage.NOME_USUARIO;
-    if (nomeUsuario == undefined) {
-      nomeUsuario = "Usuário";
-    }
+                <div class="nav-item">
+                    <i class="fa-solid fa-chevron-right"></i>
+                    <a href="./tela_alerta.html">
+                        Alertas
+                    </a>
+                </div>
 
-    data_hoje.textContent = "Data: " + new Date().toLocaleDateString("pt-BR");
-    document.querySelector(".saudacao").textContent = "Olá, " + nomeUsuario + "!";
+            </nav>
 
-    function formatarHora(data) {
-      return data.toLocaleDateString("pt-BR") + " - " + data.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
-    }
+            <button class="sair">
+                <a href="../site_institucional.html">
+                    Sair
+                </a>
+            </button>
 
-    function montarLinha(alerta) {
-      var nivel = niveis[alerta.nivel];
+        </aside>
 
-      return `
-        <tr>
-          <td>
-            <div class="alerta-bloco">
-              <span class="titulo-alerta">${nivel.titulo}</span>
-              <span class="desc-alerta">${nivel.texto} (${alerta.ociosidade}% - ${alerta.vagasLivres} de ${alerta.totalVagas} vagas livres)</span>
+        <main class="conteudo">
+
+            <div class="topoConteudo">
+
+                <h2 class="titulo">
+                    Alertas do Sistema
+                </h2>
+
+                <span class="data" id="data_hoje"></span>
+
             </div>
-          </td>
-          <td>
-            <div class="horario-bloco">
-              <span class="status-badge ${nivel.badge}">${nivel.rotulo}</span>
-              <span class="hora-texto">${alerta.hora}</span>
-            </div>
-          </td>
-        </tr>`;
-    }
 
-    function exibirHistorico() {
-      if (historico.length == 0) {
-        lista_alertas.innerHTML = '<tr><td colspan="2">Nenhum alerta registrado para este estacionamento.</td></tr>';
-        return;
-      }
+            <section class="caixa-alertas">
 
-      lista_alertas.innerHTML = "";
+                <div class="cabecalho-caixa">
 
-      for (var i = 0; i < historico.length; i++) {
-        lista_alertas.innerHTML += montarLinha(historico[i]);
-      }
-    }
+                    <h3>Histórico de alertas</h3>
 
-    function lerDescricao(texto) {
-      try {
-        return JSON.parse(texto);
-      } catch (erro) {
-        return null;
-      }
-    }
+                    <p class="sub">
+                        Monitoramento de ocorrências em tempo real
+                    </p>
 
-    // o histórico vem sempre do banco, por isso não some ao recarregar a página
-    function carregarHistorico(iniciarVerificacao) {
-      fetch(`/alertas/historico/${ID_ESTACIONAMENTO}`, { cache: "no-store" })
-        .then(function (resposta) {
-          if (resposta.status == 200) {
-            resposta.json().then(function (registros) {
-              historico = [];
+                </div>
 
-              for (var i = 0; i < registros.length; i++) {
-                var dados = lerDescricao(registros[i].descricao);
+                <div class="tabela-container">
 
-                if (dados != null && niveis[dados.nivel] != undefined) {
-                  historico.push({
-                    nivel: dados.nivel,
-                    ociosidade: dados.ociosidade,
-                    vagasLivres: dados.vagasLivres,
-                    totalVagas: dados.totalVagas,
-                    hora: formatarHora(new Date(registros[i].dt_alerta))
-                  });
-                }
-              }
+                    <table class="tabela-alertas">
 
-              exibirHistorico();
-            });
-          } else {
-            lista_alertas.innerHTML = '<tr><td colspan="2">Erro ao carregar o histórico de alertas.</td></tr>';
-          }
-        })
-        .catch(function (erro) {
-          console.error(`Erro ao carregar o histórico de alertas: ${erro.message}`);
-          lista_alertas.innerHTML = '<tr><td colspan="2">Erro ao carregar o histórico de alertas.</td></tr>';
-        })
-        .finally(function () {
-          if (iniciarVerificacao) {
-            atualizacaoPeriodica();
-          }
-        });
-    }
+                        <thead>
+                            <tr>
+                                <th>Ocorrência / Descrição</th>
+                                <th>Status / Horário</th>
+                            </tr>
+                        </thead>
 
-    // o servidor grava o alerta quando o nível muda; a tela só recarrega a lista
-    function verificarOciosidade() {
-      fetch(`/alertas/ociosidade/${ID_ESTACIONAMENTO}`, { cache: "no-store" })
-        .then(function (resposta) {
-          if (resposta.status == 200) {
-            resposta.json().then(function (dados) {
-              if (dados.registrou) {
-                carregarHistorico(false);
-              }
-            });
-          } else {
-            console.error("Nenhuma leitura encontrada para este estacionamento.");
-          }
-        })
-        .catch(function (erro) {
-          console.error(`Erro ao verificar a ociosidade: ${erro.message}`);
-        });
-    }
+                        <tbody id="lista_alertas"></tbody>
 
-    function atualizacaoPeriodica() {
-      verificarOciosidade();
-      setTimeout(atualizacaoPeriodica, 5000);
-    }
+                    </table>
 
-    carregarHistorico(true);
-  </script>
+                </div>
+
+            </section>
+
+        </main>
+
+    </div>
+
+    <script>
+
+        var ID_ESTACIONAMENTO =
+            sessionStorage.ID_ESTACIONAMENTO;
+
+        if (ID_ESTACIONAMENTO == undefined) {
+            ID_ESTACIONAMENTO = 1;
+        }
+
+        var historico = [];
+
+        var niveis = {
+
+            critico: {
+                titulo: "Ociosidade Crítica",
+                texto: "Ociosidade acima de 80%",
+                badge: "vermelho",
+                rotulo: "Crítico"
+            },
+
+            atencao: {
+                titulo: "Ociosidade em Atenção",
+                texto: "Ociosidade entre 50% e 80%",
+                badge: "amarelo",
+                rotulo: "Atenção"
+            },
+
+            normal: {
+                titulo: "Ociosidade Normal",
+                texto: "Ociosidade abaixo de 50%",
+                badge: "verde",
+                rotulo: "Normal"
+            }
+
+        };
+
+        var nomeUsuario = sessionStorage.NOME_USUARIO;
+
+        if (nomeUsuario == undefined) {
+            nomeUsuario = "Usuário";
+        }
+
+        document.querySelector(".saudacao").textContent =
+            "Olá, " + nomeUsuario + "!";
+
+        document.querySelector(".estacionamento-atual").textContent =
+            sessionStorage.NOME_ESTACIONAMENTO || "Estacionamento";
+
+        // Atualiza as datas utilizando o relógio simulado
+        atualizarDatasSimuladas();
+
+        function formatarHora(data) {
+
+            return formatarHoraSimulada(data);
+
+        }
+
+        function montarLinha(alerta) {
+
+            var nivel = niveis[alerta.nivel];
+
+            return `
+                <tr>
+
+                    <td>
+
+                        <div class="alerta-bloco">
+
+                            <span class="titulo-alerta">
+                                ${nivel.titulo}
+                            </span>
+
+                            <span class="desc-alerta">
+                                ${nivel.texto}
+                                (${alerta.ociosidade}% -
+                                ${alerta.vagasLivres} de
+                                ${alerta.totalVagas} vagas livres)
+                            </span>
+
+                        </div>
+
+                    </td>
+
+                    <td>
+
+                        <div class="horario-bloco">
+
+                            <span class="status-badge ${nivel.badge}">
+                                ${nivel.rotulo}
+                            </span>
+
+                            <span class="hora-texto">
+                                ${alerta.hora}
+                            </span>
+
+                        </div>
+
+                    </td>
+
+                </tr>
+            `;
+        }
+
+        function exibirHistorico() {
+
+            if (historico.length == 0) {
+
+                lista_alertas.innerHTML =
+                    '<tr><td colspan="2">Nenhum alerta registrado para este estacionamento.</td></tr>';
+
+                return;
+            }
+
+            lista_alertas.innerHTML = "";
+
+            for (var i = 0; i < historico.length; i++) {
+
+                lista_alertas.innerHTML +=
+                    montarLinha(historico[i]);
+
+            }
+        }
+
+        function lerDescricao(texto) {
+
+            try {
+                return JSON.parse(texto);
+            } catch (erro) {
+                return null;
+            }
+
+        }
+
+        function carregarHistorico(iniciarVerificacao) {
+
+            return fetch(`/alertas/historico/${ID_ESTACIONAMENTO}`, {
+                cache: "no-store"
+            })
+
+                .then(function (resposta) {
+
+                    if (resposta.status == 200) {
+
+                        return resposta.json().then(function (registros) {
+
+                            historico = [];
+
+                            for (var i = 0; i < registros.length; i++) {
+
+                                var dados =
+                                    lerDescricao(registros[i].descricao);
+
+                                if (
+                                    dados != null &&
+                                    niveis[dados.nivel] != undefined
+                                ) {
+
+                                    historico.push({
+
+                                        nivel: dados.nivel,
+
+                                        ociosidade: dados.ociosidade,
+
+                                        vagasLivres: dados.vagasLivres,
+
+                                        totalVagas: dados.totalVagas,
+
+                                        hora: formatarHora(
+                                            new Date(registros[i].dt_alerta)
+                                        )
+
+                                    });
+
+                                }
+
+                            }
+
+                            exibirHistorico();
+
+                        });
+
+                    } else {
+
+                        lista_alertas.innerHTML =
+                            '<tr><td colspan="2">Erro ao carregar o histórico de alertas.</td></tr>';
+
+                    }
+
+                })
+
+                .catch(function (erro) {
+
+                    console.error(
+                        `Erro ao carregar o histórico de alertas: ${erro.message}`
+                    );
+
+                    lista_alertas.innerHTML =
+                        '<tr><td colspan="2">Erro ao carregar o histórico de alertas.</td></tr>';
+
+                })
+
+                .finally(function () {
+
+                    if (iniciarVerificacao) {
+                        atualizacaoPeriodica();
+                    }
+
+                });
+
+        }
+
+        function verificarOciosidade() {
+
+            return fetch(`/alertas/ociosidade/${ID_ESTACIONAMENTO}`, {
+                cache: "no-store"
+            })
+
+                .then(function (resposta) {
+
+                    if (resposta.status == 200) {
+
+                        return resposta.json();
+
+                    } else {
+
+                        console.error(
+                            "Nenhuma leitura encontrada para este estacionamento."
+                        );
+
+                    }
+
+                })
+
+                .catch(function (erro) {
+
+                    console.error(
+                        `Erro ao verificar a ociosidade: ${erro.message}`
+                    );
+
+                });
+
+        }
+
+        function atualizacaoPeriodica() {
+
+            verificarOciosidade()
+
+                .then(function () {
+
+                    return carregarHistorico(false);
+
+                })
+
+                .finally(function () {
+
+                    setTimeout(atualizacaoPeriodica, 5000);
+
+                });
+
+        }
+
+        carregarHistorico(true);
+
+    </script>
+
 </body>
 
 </html>

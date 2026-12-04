@@ -2,100 +2,176 @@
 <html lang="pt-br">
 
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ParkVision - Dashboard</title>
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;700&family=Poppins:wght@400;600&display=swap"
-    rel="stylesheet">
-  <link rel="stylesheet" href="../CSS/estacionamentos_acesso.css">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
-  <link rel="shortcut icon" href="../Assets/Icons/tagFoto.png" type="image/x-icon">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>ParkVision - Dashboard</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;700&family=Poppins:wght@400;600&display=swap"
+        rel="stylesheet">
+
+    <link rel="stylesheet" href="../CSS/estacionamentos_acesso.css">
+
+    <link rel="stylesheet"
+        href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+
+    <link rel="shortcut icon"
+        href="../Assets/Icons/tagFoto.png"
+        type="image/x-icon">
+
+    <script src="../js/relogioSimulado.js"></script>
+
 </head>
 
 <body>
 
-  <div class="layout">
-    <aside class="sidebar">
-      <h1 class="logo"><img src="../Assets/Icons/logo_amarelo.png" alt="ParkVision"></h1>
-      <p class="saudacao" id="saudacao"></p>
-      <nav>
+    <div class="layout">
 
-        <div class="nav-item">
-          <i class="fa-solid fa-chevron-right"></i>
-          <a href="./estacionamentos_acesso.html">Início</a>
-        </div>
-      </nav>
-      <button class="sair"><a href="../site_institucional.html">Sair</a></button>
-    </aside>
+        <aside class="sidebar">
 
-    <main class="conteudo">
-      <div class="topo">
-        <h1>Estacionamentos cadastrados</h1>
-        <p class="data">Data: 29/10/2026</p>
-      </div>
+            <h1 class="logo">
+                <img src="../Assets/Icons/logo_amarelo.png"
+                    alt="ParkVision">
+            </h1>
 
-      <div class="cards" id="lista_cards"></div>
+            <p class="saudacao" id="saudacao"></p>
 
-      <a href="tela_cadastro.html" class="btn-adicionar">
-        ADICIONAR <i class="fa-solid fa-plus"></i>
-      </a>
-    </main>
-  </div>
+            <nav>
+
+                <div class="nav-item">
+                    <i class="fa-solid fa-chevron-right"></i>
+
+                    <a href="./estacionamentos_acesso.html">
+                        Início
+                    </a>
+                </div>
+
+            </nav>
+
+            <button class="sair">
+                <a href="../site_institucional.html">Sair</a>
+            </button>
+
+        </aside>
+
+        <main class="conteudo">
+
+            <div class="topo">
+
+                <h1>Estacionamentos cadastrados</h1>
+
+                <p class="data">
+                    Data: <span id="dataCabecalho"></span>
+                </p>
+
+            </div>
+
+            <div class="cards" id="lista_cards"></div>
+
+            <a href="tela_cadastro.html" class="btn-adicionar">
+
+                ADICIONAR <i class="fa-solid fa-plus"></i>
+
+            </a>
+
+        </main>
+
+    </div>
+
+    <script>
+
+        const rawIdUsuario = sessionStorage.ID_USUARIO;
+
+        const idUsuario = rawIdUsuario
+            ? Number(rawIdUsuario)
+            : NaN;
+
+        if (!isFinite(idUsuario) || idUsuario <= 0) {
+
+            window.location = "../login.html";
+
+        }
 
 
-  <script>
-    const rawIdUsuario = sessionStorage.ID_USUARIO;
-    const idUsuario = rawIdUsuario ? Number(rawIdUsuario) : NaN;
+        const nomeUsuario = sessionStorage.NOME_USUARIO;
 
-    if (!isFinite(idUsuario) || idUsuario <= 0) {
-      window.location = "../login.html";
-    }
+        if (nomeUsuario) {
 
-    const nomeUsuario = sessionStorage.NOME_USUARIO;
+            saudacao.textContent = `Olá, ${nomeUsuario}`;
 
-if (nomeUsuario) {
-  saudacao.textContent = `Olá, ${nomeUsuario}`;
-}
+        }
 
-    function listarEstacionamentos() {
-      fetch(`/cadastroEstacionamento/listar/${idUsuario}`)
-        .then(resposta => resposta.json())
-        .then(estacionamentos => {
+        atualizarDatasSimuladas();
 
-          estacionamentos.forEach(est => {
-            const posicao = lista_cards.children.length + 1;
+        function listarEstacionamentos() {
 
-            const link = document.createElement("a");
-            link.href = `./visao_estrategica.html?id=${est.id_estacionamento}`;
-            link.className = "card-link";
+            fetch(`/cadastroEstacionamento/listar/${idUsuario}`)
 
-            link.addEventListener("click", function () {
-              sessionStorage.ID_ESTACIONAMENTO = est.id_estacionamento;
-            });
+                .then(resposta => resposta.json())
 
-            const card = document.createElement("div");
-            card.className = "card";
+                .then(estacionamentos => {
 
-            const numero = document.createElement("span");
-            numero.className = "card-numero";
-            numero.textContent = `Estacionamento n ${String(posicao).padStart(2, "0")}`;
+                    estacionamentos.forEach(est => {
 
-            const titulo = document.createElement("h2");
-            titulo.textContent = est.nome;
+                        const posicao =
+                            lista_cards.children.length + 1;
 
-            const data = document.createElement("p");
-            data.textContent = `Cadastrado em: ${est.dt_cadastro}`;
+                        const link =
+                            document.createElement("a");
 
-            card.append(numero, titulo, data);
-            link.appendChild(card);
-            lista_cards.appendChild(link);
-          });
-        })
-        .catch(erro => console.error("#ERRO:", erro));
-    }
+                        link.href =
+                            `./visao_estrategica.html?id=${est.id_estacionamento}`;
 
-    listarEstacionamentos();
-  </script>
+                        link.className = "card-link";
+
+                        link.addEventListener("click", function () {
+
+                            sessionStorage.ID_ESTACIONAMENTO =
+                                est.id_estacionamento;
+
+                        });
+
+                        const card =
+                            document.createElement("div");
+
+                        card.className = "card";
+
+                        const numero =
+                            document.createElement("span");
+
+                        numero.className = "card-numero";
+
+                        numero.textContent =
+                            `Estacionamento n ${String(posicao).padStart(2, "0")}`;
+
+                        const titulo =
+                            document.createElement("h2");
+
+                        titulo.textContent = est.nome;
+
+                        const data =
+                            document.createElement("p");
+
+                        data.textContent =
+                            `Cadastrado em: ${est.dt_cadastro}`;
+
+                        card.append(numero, titulo, data);
+
+                        link.appendChild(card);
+
+                        lista_cards.appendChild(link);
+
+                    });
+
+                })
+
+                .catch(erro => console.error("#ERRO:", erro));
+
+        }
+
+        listarEstacionamentos();
+
+    </script>
 
 </body>
 

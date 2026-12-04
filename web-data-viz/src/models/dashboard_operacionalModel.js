@@ -1,17 +1,26 @@
 var database = require("../database/config");
 
+// OCUPAÇÃO ATUAL
+
 function ocupacaoAtual(idEstacionamento) {
 
     var instrucaoSql = `
         SELECT
             COUNT(v.id_vaga) AS total_vagas,
-            COALESCE(SUM(sm.leitura_sensor = 1), 0) AS vagas_ocupadas,
-            COALESCE(SUM(sm.leitura_sensor = 0), 0) AS vagas_livres
+
+            COALESCE(
+                SUM(sm.leitura_sensor = 1), 0
+            ) AS vagas_ocupadas,
+
+            COALESCE(
+                SUM(sm.leitura_sensor = 0), 0
+            ) AS vagas_livres
 
         FROM vaga v
 
         LEFT JOIN sensor_medida sm
             ON sm.fk_vaga = v.id_vaga
+
             AND sm.id_sensor_medida = (
                 SELECT MAX(sm2.id_sensor_medida)
                 FROM sensor_medida sm2
@@ -24,13 +33,17 @@ function ocupacaoAtual(idEstacionamento) {
     return database.executar(instrucaoSql);
 }
 
+// OCUPAÇÃO POR HORÁRIO SIMULADO
 
 function ocupacaoPorHorario(idEstacionamento) {
 
     var instrucaoSql = `
         SELECT
             FLOOR(
-                MOD(UNIX_TIMESTAMP(sm.dt_hora_leitura), 24) / 2
+                MOD(
+                    UNIX_TIMESTAMP(sm.dt_hora_leitura),
+                    24
+                ) / 2
             ) * 2 AS hora,
 
             ROUND(
@@ -51,212 +64,189 @@ function ocupacaoPorHorario(idEstacionamento) {
           AND sm.dt_hora_leitura <= NOW()
 
         GROUP BY hora
+
         ORDER BY hora;
     `;
 
     return database.executar(instrucaoSql);
 }
 
+// FATURAMENTO DO MÊS SIMULADO
 
-var subconsultaOcupacao = function (idEstacionamento) {
+function faturamentoAtual(idEstacionamento) {
 
-    return `
+    var instrucaoSql = `
+        WITH relogio AS (
+
+            SELECT
+
+                CAST(
+                    FLOOR(
+                        UNIX_TIMESTAMP('2026-12-03 20:19:00') / 24
+                    ) AS SIGNED
+                ) AS dia_base,
+
+                CAST(
+                    FLOOR(UNIX_TIMESTAMP(NOW()) / 24)
+                    AS SIGNED
+                ) AS dia_atual
+
+        ),
+
+        calendario AS (
+
+            SELECT
+                dia_base,
+
+                TIMESTAMPADD(
+                    DAY,
+                    dia_atual - dia_base,
+                    '2026-12-03'
+                ) AS data_simulada
+
+            FROM relogio
+
+        )
+
         SELECT
-            sm.fk_vaga,
-            sm.leitura_sensor,
-            sm.dt_hora_leitura,
 
-            LEAD(sm.dt_hora_leitura) OVER (
-                PARTITION BY sm.fk_vaga
-                ORDER BY sm.dt_hora_leitura
-            ) AS proxima_leitura
+            MONTH(c.data_simulada) AS mes,
+
+            YEAR(c.data_simulada) AS ano,
+
+            COALESCE(
+                ROUND(
+                    SUM(
+                        CASE
+                            WHEN sm.leitura_sensor = 1
+                            THEN e.tarifa
+                            ELSE 0
+                        END
+                    ), 2
+                ), 0
+            ) AS faturamento_atual
+
+        FROM calendario c
+
+        JOIN estacionamento e
+            ON e.id_estacionamento = ${idEstacionamento}
+
+        LEFT JOIN vaga v
+            ON v.fk_estacionamento = e.id_estacionamento
+
+        LEFT JOIN sensor_medida sm
+            ON sm.fk_vaga = v.id_vaga
+
+            AND sm.dt_hora_leitura >= FROM_UNIXTIME(
+                (
+                    c.dia_base +
+
+                    DATEDIFF(
+                        DATE_FORMAT(
+                            c.data_simulada,
+                            '%Y-%m-01'
+                        ),
+                        '2026-12-03'
+                    )
+                ) * 24
+            )
+
+            AND sm.dt_hora_leitura <= NOW()
+
+        GROUP BY
+            MONTH(c.data_simulada),
+            YEAR(c.data_simulada);
+    `;
+
+    return database.executar(instrucaoSql);
+}
+
+// FATURAMENTO DOS ÚLTIMOS 7 DIAS SIMULADOS
+
+function faturamentoUltimos7Dias(idEstacionamento) {
+
+    var instrucaoSql = `
+        SELECT
+
+            FLOOR(
+                UNIX_TIMESTAMP(sm.dt_hora_leitura) / 24
+            ) AS dia_simulado,
+
+            DATE_FORMAT(
+
+                TIMESTAMPADD(
+
+                    DAY,
+
+                    CAST(
+                        FLOOR(
+                            UNIX_TIMESTAMP(sm.dt_hora_leitura) / 24
+                        ) AS SIGNED
+                    )
+
+                    -
+
+                    CAST(
+                        FLOOR(
+                            UNIX_TIMESTAMP('2026-12-03 20:19:00') / 24
+                        ) AS SIGNED
+                    ),
+
+                    '2026-12-03'
+
+                ),
+
+                '%d/%m'
+
+            ) AS data,
+
+            ROUND(
+
+                SUM(
+
+                    CASE
+
+                        WHEN sm.leitura_sensor = 1
+
+                        THEN e.tarifa
+
+                        ELSE 0
+
+                    END
+
+                ),
+
+                2
+
+            ) AS faturamento
 
         FROM sensor_medida sm
 
         JOIN vaga v
             ON v.id_vaga = sm.fk_vaga
 
-        WHERE v.fk_estacionamento = ${idEstacionamento}
-    `;
-};
-
-
-function faturamentoAtual(idEstacionamento) {
-
-    var instrucaoSql = `
-        SELECT
-            MONTH(CURDATE()) AS mes,
-            YEAR(CURDATE()) AS ano,
-
-            COALESCE(
-                ROUND(
-                    SUM(
-                        TIMESTAMPDIFF(
-                            SECOND,
-                            t.dt_hora_leitura,
-                            t.proxima_leitura
-                        )
-                    ),
-                    2
-                ),
-                0
-            ) AS faturamento_atual
-
-        FROM (${subconsultaOcupacao(idEstacionamento)}) t
-
-        JOIN vaga v
-            ON v.id_vaga = t.fk_vaga
-
         JOIN estacionamento e
             ON e.id_estacionamento = v.fk_estacionamento
 
-        WHERE t.leitura_sensor = 1
+        WHERE v.fk_estacionamento = ${idEstacionamento}
 
-          AND t.proxima_leitura IS NOT NULL
+          AND sm.dt_hora_leitura >= FROM_UNIXTIME(
+              (
+                  FLOOR(UNIX_TIMESTAMP(NOW()) / 24) - 6
+              ) * 24
+          )
 
-          AND t.dt_hora_leitura >=
-              DATE_FORMAT(CURDATE(), '%Y-%m-01')
+          AND sm.dt_hora_leitura <= NOW()
 
-          AND t.dt_hora_leitura <
-              DATE_FORMAT(
-                  CURDATE() + INTERVAL 1 MONTH,
-                  '%Y-%m-01'
-              );
+        GROUP BY dia_simulado, data
+
+        ORDER BY dia_simulado;
     `;
 
     return database.executar(instrucaoSql);
 }
 
-
-// =====================================================
-// FATURAMENTO DOS ÚLTIMOS 7 DIAS SIMULADOS
-// 1 segundo = 1 hora
-// 24 segundos = 1 dia
-// =====================================================
-
-function faturamentoUltimos7Dias(idEstacionamento) {
-
-    var instrucaoSql = `
-        WITH RECURSIVE dias AS (
-
-            SELECT
-                FLOOR(UNIX_TIMESTAMP(NOW()) / 24) AS dia
-
-            UNION ALL
-
-            SELECT dia - 1
-            FROM dias
-
-            WHERE dia >
-                FLOOR(UNIX_TIMESTAMP(NOW()) / 24) - 6
-
-        ),
-
-        leituras AS (
-
-            SELECT
-                sm.fk_vaga,
-                sm.leitura_sensor,
-
-                UNIX_TIMESTAMP(
-                    sm.dt_hora_leitura
-                ) AS inicio,
-
-                LEAD(
-                    UNIX_TIMESTAMP(sm.dt_hora_leitura)
-                ) OVER (
-                    PARTITION BY sm.fk_vaga
-                    ORDER BY
-                        sm.dt_hora_leitura,
-                        sm.id_sensor_medida
-                ) AS fim
-
-            FROM sensor_medida sm
-
-            JOIN vaga v
-                ON v.id_vaga = sm.fk_vaga
-
-            WHERE v.fk_estacionamento = ${idEstacionamento}
-
-              AND sm.dt_hora_leitura >= FROM_UNIXTIME(
-                  (
-                      FLOOR(UNIX_TIMESTAMP(NOW()) / 24) - 6
-                  ) * 24 - 5
-              )
-
-              AND sm.dt_hora_leitura <= NOW()
-
-        )
-
-        SELECT
-            d.dia AS dia_simulado,
-
-            DATE_FORMAT(
-                TIMESTAMPADD(
-                    DAY,
-
-                    CAST(d.dia AS SIGNED) -
-                    CAST(
-                        FLOOR(
-                            UNIX_TIMESTAMP(
-                                '2026-12-03 19:00:00'
-                            ) / 24
-                        ) AS SIGNED
-                    ),
-
-                    '2026-12-03'
-                ),
-                '%d/%m'
-            ) AS data,
-
-            COALESCE(
-                ROUND(
-                    SUM(
-                        (
-                            LEAST(
-                                l.fim,
-                                (d.dia + 1) * 24
-                            )
-                            -
-                            GREATEST(
-                                l.inicio,
-                                d.dia * 24
-                            )
-                        ) * e.tarifa
-                    ),
-                    2
-                ),
-                0
-            ) AS faturamento
-
-        FROM dias d
-
-        JOIN estacionamento e
-            ON e.id_estacionamento = ${idEstacionamento}
-
-        LEFT JOIN leituras l
-            ON l.leitura_sensor = 1
-
-            AND l.fim > l.inicio
-
-            AND l.fim - l.inicio <= 5
-
-            AND l.inicio < (d.dia + 1) * 24
-
-            AND l.fim > d.dia * 24
-
-        GROUP BY d.dia
-
-        ORDER BY d.dia;
-    `;
-
-    return database.executar(instrucaoSql);
-}
-
-
-// =====================================================
-// META DE FATURAMENTO
-// =====================================================
+// CONSULTAR META DE FATURAMENTO
 
 function meta(idEstacionamento) {
 
@@ -273,6 +263,7 @@ function meta(idEstacionamento) {
     return database.executar(instrucaoSql);
 }
 
+// ATUALIZAR META
 
 function atualizarMeta(idEstacionamento, valorMeta, percentual) {
 
@@ -289,22 +280,20 @@ function atualizarMeta(idEstacionamento, valorMeta, percentual) {
     return database.executar(instrucaoSql);
 }
 
+// NOME DO ESTACIONAMENTO
 
 function buscarNomeEstacionamento(idEstacionamento) {
 
     var instrucaoSql = `
         SELECT nome
+
         FROM estacionamento
+
         WHERE id_estacionamento = ${idEstacionamento};
     `;
 
     return database.executar(instrucaoSql);
 }
-
-
-// =====================================================
-// EXPORTAÇÕES
-// =====================================================
 
 module.exports = {
     meta,
