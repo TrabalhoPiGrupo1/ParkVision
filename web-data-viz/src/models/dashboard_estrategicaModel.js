@@ -1,9 +1,6 @@
 var database = require("../database/config");
 
-// =====================================================
 // CONSULTAR TARIFA
-// =====================================================
-
 function tarifa(idEstacionamento) {
 
     var instrucaoSql = `
@@ -15,9 +12,8 @@ function tarifa(idEstacionamento) {
     return database.executar(instrucaoSql);
 }
 
-// =====================================================
+
 // ATUALIZAR TARIFA
-// =====================================================
 
 function atualizarTarifa(idEstacionamento, valor) {
 
@@ -30,9 +26,7 @@ function atualizarTarifa(idEstacionamento, valor) {
     return database.executar(instrucaoSql);
 }
 
-// =====================================================
 // OCIOSIDADE MÉDIA DOS ÚLTIMOS 720 SEGUNDOS
-// =====================================================
 
 function ociosidadeMedia(idEstacionamento) {
 
@@ -61,12 +55,11 @@ function ociosidadeMedia(idEstacionamento) {
     return database.executar(instrucaoSql);
 }
 
-// =====================================================
 // OCIOSIDADE POR HORA SIMULADA
-// =====================================================
 
 function ociosidadePorHorario(idEstacionamento) {
-
+//Nessa função os comandos UNIX_TIMESTAMP e MOD foram utilizados para converter a data e a hora da leitura
+// em segundos e pegar o resto da divisão desse número por 24, respectivamente.
     var instrucaoSql = `
         SELECT
             MOD(
@@ -101,12 +94,10 @@ function ociosidadePorHorario(idEstacionamento) {
     return database.executar(instrucaoSql);
 }
 
-// =====================================================
 // EVOLUÇÃO HISTÓRICA DAS 4 SEMANAS SIMULADAS
-// =====================================================
 
 function evolucaoOciosidade(idEstacionamento) {
-
+// UNIX_TIMESTAMP está convertendo uma data e hora em segundos
     var instrucaoSql = `
         SELECT
             FLOOR(UNIX_TIMESTAMP(NOW()) / 168)
@@ -150,11 +141,11 @@ function evolucaoOciosidade(idEstacionamento) {
     return database.executar(instrucaoSql);
 }
 
-// =====================================================
 // OCIOSIDADE MÉDIA POR DIA SIMULADO DA SEMANA
-// =====================================================
 
 function ociosidadePorDiaSemana(idEstacionamento) {
+    //O comando UNIX_TIMESTAMP está convertendo  uma data e hora para segundos e o comando 
+    //MOD está dividindo esse resultado por 24 para simular um dia
 
     var instrucaoSql = `
         SELECT
@@ -192,12 +183,14 @@ function ociosidadePorDiaSemana(idEstacionamento) {
     return database.executar(instrucaoSql);
 }
 
-// =====================================================
 // TEMPO MÉDIO DE PERMANÊNCIA E GASTO MÉDIO
-// =====================================================
 
 function tempoMedioPermanencia(idEstacionamento) {
+//Nessa função o comando LAG pega o valor da última leitura para que o comando TIMESTAMPDIFF calcule 
+//a diferença entre a última leitura e a mais atual.
 
+//O comando PARTITION BY separa as leituras por vaga, para o LAG comparar sempre com a leitura anterior 
+//da mesma vaga
     var instrucaoSql = `
         SELECT
             ROUND(
@@ -265,9 +258,7 @@ function tempoMedioPermanencia(idEstacionamento) {
     return database.executar(instrucaoSql);
 }
 
-// =====================================================
 // BUSCAR NOME DO ESTACIONAMENTO
-// =====================================================
 
 function buscarNomeEstacionamento(idEstacionamento) {
 
@@ -280,9 +271,7 @@ function buscarNomeEstacionamento(idEstacionamento) {
     return database.executar(instrucaoSql);
 }
 
-// =====================================================
 // EXPORTAÇÕES
-// =====================================================
 
 module.exports = {
     tarifa,

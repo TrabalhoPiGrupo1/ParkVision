@@ -89,7 +89,7 @@
         }
 
         function validarCep() {
-            let cep = ipt_cep.value.replace(/\D/g, "");
+            let cep = ipt_cep.value.replace("-", "");
 
             if (cep.length == 0) {
                 msg_cep.innerHTML = "Digite o CEP.";
@@ -162,7 +162,7 @@
                     codigoValidacao: ipt_codigoValidacao.value.trim(),
                     rua: ipt_nomeRua.value.trim(),
                     bairro: ipt_bairro.value.trim(),
-                    cep: ipt_cep.value.replace(/\D/g, "")
+                    cep: ipt_cep.value.replace("-", "")
                 };
 
                 try {

@@ -1,9 +1,10 @@
 var database = require("../database/config");
 
 // OCUPAÇÃO ATUAL
-
 function ocupacaoAtual(idEstacionamento) {
 
+    // Conta o total de vagas do estacionamento e quantas estão ocupadas/livres.
+    // Usa apenas a última leitura de sensor de cada vaga.
     var instrucaoSql = `
         SELECT
             COUNT(v.id_vaga) AS total_vagas,
@@ -34,9 +35,10 @@ function ocupacaoAtual(idEstacionamento) {
 }
 
 // OCUPAÇÃO POR HORÁRIO SIMULADO
-
 function ocupacaoPorHorario(idEstacionamento) {
 
+    // Calcula o percentual médio de ocupação por faixa de 2 horas simuladas.
+    // Considera só as leituras dos últimos 24 segundos (= 24h simuladas).
     var instrucaoSql = `
         SELECT
             FLOOR(
@@ -72,9 +74,10 @@ function ocupacaoPorHorario(idEstacionamento) {
 }
 
 // FATURAMENTO DO MÊS SIMULADO
-
 function faturamentoAtual(idEstacionamento) {
 
+    // Calcula o faturamento do mês simulado atual (leituras ocupadas x tarifa).
+    // Os CTEs "relogio" e "calendario" convertem o tempo real em datas simuladas.
     var instrucaoSql = `
         WITH relogio AS (
 
@@ -162,9 +165,10 @@ function faturamentoAtual(idEstacionamento) {
 }
 
 // FATURAMENTO DOS ÚLTIMOS 7 DIAS SIMULADOS
-
 function faturamentoUltimos7Dias(idEstacionamento) {
 
+    // Soma o faturamento por dia simulado nos últimos 7 dias (1 dia = 24 segundos).
+    // Retorna a data formatada (dd/mm) e o valor, ordenados por dia.
     var instrucaoSql = `
         SELECT
 
@@ -247,9 +251,9 @@ function faturamentoUltimos7Dias(idEstacionamento) {
 }
 
 // CONSULTAR META DE FATURAMENTO
-
 function meta(idEstacionamento) {
 
+    // Busca a meta de faturamento e o percentual da meta do estacionamento.
     var instrucaoSql = `
         SELECT
             meta_faturamento,
@@ -264,9 +268,9 @@ function meta(idEstacionamento) {
 }
 
 // ATUALIZAR META
-
 function atualizarMeta(idEstacionamento, valorMeta, percentual) {
 
+    // Atualiza o valor da meta de faturamento e o percentual do estacionamento.
     var instrucaoSql = `
         UPDATE estacionamento
 
@@ -281,9 +285,9 @@ function atualizarMeta(idEstacionamento, valorMeta, percentual) {
 }
 
 // NOME DO ESTACIONAMENTO
-
 function buscarNomeEstacionamento(idEstacionamento) {
 
+    // Retorna o nome do estacionamento pelo seu id.
     var instrucaoSql = `
         SELECT nome
 
@@ -304,3 +308,4 @@ module.exports = {
     faturamentoUltimos7Dias,
     buscarNomeEstacionamento
 };
+

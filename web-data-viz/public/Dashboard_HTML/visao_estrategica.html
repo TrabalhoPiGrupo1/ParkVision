@@ -260,8 +260,6 @@
 
     <script>
 
-        // DADOS DA SESSÃO
-
         var nomeUsuario = sessionStorage.NOME_USUARIO;
 
         if (nomeUsuario) {
@@ -287,11 +285,8 @@
 
         }
 
-        // RELÓGIO SIMULADO
 
         atualizarDatasSimuladas();
-
-        // CONFIGURAÇÕES DA API
 
         var idEstacionamento =
             sessionStorage.getItem("ID_ESTACIONAMENTO") || 1;
@@ -318,7 +313,6 @@
             "#9aa9bb"
         ];
 
-        // TARIFA
 
         function BuscarTarifa() {
 
@@ -419,7 +413,7 @@
 
         }
 
-        // CONFIGURAÇÃO DOS GRÁFICOS
+        // Configuração dos gráficos
 
         if (window.ChartDataLabels) {
 
@@ -472,7 +466,7 @@
 
         };
 
-        // EVOLUÇÃO HISTÓRICA
+        // Evolução histórica
 
         var graficoEvolucao = new Chart(
 
@@ -563,7 +557,7 @@
 
         );
 
-        // OCIOSIDADE POR HORÁRIO
+        // Ociosidade por horário
 
         var graficoOciosidadeHorario = new Chart(
 
@@ -631,7 +625,7 @@
 
         );
 
-        // OCIOSIDADE MÉDIA POR DIA DA SEMANA
+        // Ociosidade média por dia da semana
 
         var graficoSemana = new Chart(
 
@@ -731,8 +725,6 @@
 
         );
 
-        // FORMATAÇÃO DE TEMPO
-
         function formatarTempo(minutos) {
 
             if (
@@ -769,7 +761,6 @@
 
         }
 
-        // FORMATAÇÃO MONETÁRIA
 
         function formatarMoeda(valor) {
 
@@ -793,7 +784,7 @@
 
         }
 
-        // BUSCAR DADOS DA API
+        // Buscar dados da API
 
         function buscarJson(url) {
 
@@ -819,7 +810,7 @@
 
         }
 
-        // TEMPO MÉDIO DE PERMANÊNCIA
+        // Tempo médio de permanência
 
         function atualizarKpiTempoMedio() {
 
@@ -852,7 +843,7 @@
 
         }
 
-        // OCIOSIDADE POR HORÁRIO E INDICADORES
+        // Ociosidade por horário e indicadores
 
         function atualizarGraficosEIndicadoresOciosidade() {
 
@@ -1046,7 +1037,7 @@
 
         }
 
-        // EVOLUÇÃO HISTÓRICA
+        // Evolução histórica
 
         function atualizarEvolucaoOciosidade() {
 
@@ -1125,7 +1116,7 @@
 
         }
 
-        // OCIOSIDADE MÉDIA POR DIA DA SEMANA
+        // Ociosidade média por dia da semana 
         // Mantida a lógica original do gráfico
 
         function atualizarOciosidadePorDiaSemana() {
@@ -1186,7 +1177,7 @@
 
         }
 
-        // NOME DO ESTACIONAMENTO
+        // Nome do estacionamento 
 
         function buscarNome() {
 
@@ -1241,7 +1232,7 @@
 
         }
 
-        // ATUALIZAÇÃO AUTOMÁTICA
+        // Atualização automática
 
         var proximaAtualizacao;
 

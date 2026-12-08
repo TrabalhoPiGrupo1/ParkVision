@@ -80,10 +80,10 @@
 
     <script>
 
-        const rawIdUsuario = sessionStorage.ID_USUARIO;
+        const IdUsuarioOriginal = sessionStorage.ID_USUARIO;
 
-        const idUsuario = rawIdUsuario
-            ? Number(rawIdUsuario)
+        const idUsuario = IdUsuarioOriginal
+            ? Number(IdUsuarioOriginal)
             : NaN;
 
         if (!isFinite(idUsuario) || idUsuario <= 0) {

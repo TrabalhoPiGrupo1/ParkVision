@@ -376,9 +376,7 @@
 
     <script>
 
-        // =====================================================
         // TROCAR DASHBOARD
-        // =====================================================
 
         function trocarDashboard(destino) {
 
@@ -386,9 +384,7 @@
 
         }
 
-        // =====================================================
         // DADOS DA SESSÃO
-        // =====================================================
 
         const nomeUsuario = sessionStorage.NOME_USUARIO;
 
@@ -477,9 +473,8 @@
 
         buscarNome();
 
-        // =====================================================
-        // RELÓGIO SIMULADO
-        // =====================================================
+        // Tempo simulado
+
 
         atualizarDatasSimuladas();
 
@@ -500,9 +495,8 @@
 
         ];
 
-        // =====================================================
-        // FATURAMENTO E META
-        // =====================================================
+    
+        // Faturamento e meta
 
         let faturamentoAtual = 0;
 
@@ -633,9 +627,7 @@
 
         }
 
-        // =====================================================
-        // FATURAMENTO DO MÊS SIMULADO
-        // =====================================================
+        // Faturamento do mês simulado
 
         function carregarFaturamentoAtual() {
 
@@ -701,9 +693,7 @@
 
         }
 
-        // =====================================================
-        // MODAL DE META
-        // =====================================================
+        // Modal de meta
 
         function abrirModalMeta() {
 
@@ -847,9 +837,7 @@
 
         });
 
-        // =====================================================
-        // GRÁFICO DE OCUPAÇÃO ATUAL
-        // =====================================================
+        // Gráfico de ocupação atual
 
         const ctxOcupacao =
             document.getElementById('grafOcupacao').getContext('2d');
@@ -977,9 +965,7 @@
 
         }
 
-        // =====================================================
-        // OCIOSIDADE AO LONGO DO DIA
-        // =====================================================
+        // Ociosidade ao longo do dia
 
         const HORAS = [
 
@@ -1153,9 +1139,7 @@
 
         }
 
-        // =====================================================
-        // FATURAMENTO DOS ÚLTIMOS 7 DIAS
-        // =====================================================
+        // Faturamento dos últimos 7 dias
 
         const ctxBarras =
             document.getElementById('graficoBarras').getContext('2d');
@@ -1284,9 +1268,7 @@
 
         });
 
-        // =====================================================
-        // CONSULTAR FATURAMENTO SIMULADO
-        // =====================================================
+        // Consultar faturamento simulado
 
         function carregarFaturamento7Dias() {
 
@@ -1385,9 +1367,7 @@
 
         }
 
-        // =====================================================
-        // TARIFA
-        // =====================================================
+        // Tarifa
 
         let tarifaNumero = 0;
 
@@ -1541,9 +1521,7 @@
 
         }
 
-        // =====================================================
-        // ALERTAS
-        // =====================================================
+        // Alertas
 
         var niveis = {
 
@@ -1585,7 +1563,7 @@
 
         };
 
-        // CONVERSÃO DOS HORÁRIOS DOS ALERTAS
+        // Conversão dos horários do alerta
 
         function formatarHora(data) {
 
@@ -1774,9 +1752,7 @@
 
         }
 
-        // =====================================================
-        // TOTAL DE ALERTAS DO DIA SIMULADO
-        // =====================================================
+        // Total de alertas do dia simulado
 
         function obterTotalAlertasHoje() {
 
@@ -1841,9 +1817,7 @@
 
         }
 
-        // =====================================================
-        // ATUALIZAÇÃO AUTOMÁTICA DOS ALERTAS
-        // =====================================================
+        // Atualização automática dos alertas
 
         var proximaAtualizacaoAlertas;
 
@@ -1877,9 +1851,7 @@
 
         }
 
-        // =====================================================
-        // ATUALIZAÇÃO DOS GRÁFICOS E KPIs
-        // =====================================================
+        // Atualização dos gráficos e KPIs
 
         var proximaAtualizacaoGraficos;
 
@@ -1913,9 +1885,7 @@
 
         }
 
-        // =====================================================
-        // CARREGAMENTO INICIAL
-        // =====================================================
+        // Carregamento inicial
 
         carregarMetaSalva();
 
