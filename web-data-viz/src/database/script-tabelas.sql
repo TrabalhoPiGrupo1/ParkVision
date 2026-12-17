@@ -142,3 +142,227 @@ VALUES
 ('A', 2, 4),
 ('A', 3, 4);
 
+
+
+-- Execute este script no banco de dados do projeto (MySQL 8.0+).
+-- As views consultam todos os estacionamentos, mantendo o id para o filtro
+-- realizado nos models. As expressões de data simulada foram preservadas.
+
+-- ============================================================
+-- VIEWS COMPARTILHADAS
+-- ============================================================
+
+CREATE VIEW vw_nome_estacionamento AS
+SELECT id_estacionamento, nome
+FROM estacionamento;
+
+-- ============================================================
+-- DASHBOARD ESTRATÉGICA
+-- ============================================================
+
+CREATE VIEW vw_tarifa_estacionamento AS
+SELECT id_estacionamento, tarifa
+FROM estacionamento;
+
+CREATE VIEW vw_ociosidade_media AS
+SELECT
+    e.id_estacionamento,
+    ROUND(AVG(sm.leitura_sensor = 0) * 100, 1) AS ociosidade_media
+FROM estacionamento e
+LEFT JOIN vaga v
+    ON v.fk_estacionamento = e.id_estacionamento
+LEFT JOIN sensor_medida sm
+    ON sm.fk_vaga = v.id_vaga
+    AND sm.dt_hora_leitura >= DATE_SUB(NOW(), INTERVAL 720 SECOND)
+    AND sm.dt_hora_leitura <= NOW()
+GROUP BY e.id_estacionamento;
+
+CREATE VIEW vw_ociosidade_por_horario AS
+SELECT
+    v.fk_estacionamento AS id_estacionamento,
+    MOD(UNIX_TIMESTAMP(sm.dt_hora_leitura), 24) AS hora,
+    ROUND(AVG(sm.leitura_sensor = 0) * 100, 1) AS ociosidade_pct
+FROM sensor_medida sm
+JOIN vaga v
+    ON sm.fk_vaga = v.id_vaga
+WHERE sm.dt_hora_leitura >= DATE_SUB(NOW(), INTERVAL 720 SECOND)
+  AND sm.dt_hora_leitura <= NOW()
+GROUP BY v.fk_estacionamento, hora;
+
+CREATE VIEW vw_evolucao_ociosidade AS
+SELECT
+    v.fk_estacionamento AS id_estacionamento,
+    FLOOR(UNIX_TIMESTAMP(NOW()) / 168)
+        - FLOOR(UNIX_TIMESTAMP(sm.dt_hora_leitura) / 168) AS semana,
+    MOD(FLOOR(UNIX_TIMESTAMP(sm.dt_hora_leitura) / 24), 7) AS dia,
+    ROUND(AVG(sm.leitura_sensor = 0) * 100, 1) AS ociosidade_pct
+FROM sensor_medida sm
+JOIN vaga v
+    ON sm.fk_vaga = v.id_vaga
+WHERE sm.dt_hora_leitura >= DATE_SUB(NOW(), INTERVAL 672 SECOND)
+  AND sm.dt_hora_leitura <= NOW()
+GROUP BY v.fk_estacionamento, semana, dia
+HAVING semana BETWEEN 0 AND 3;
+
+CREATE VIEW vw_ociosidade_por_dia_semana AS
+SELECT
+    v.fk_estacionamento AS id_estacionamento,
+    MOD(FLOOR(UNIX_TIMESTAMP(sm.dt_hora_leitura) / 24), 7) AS dia,
+    ROUND(AVG(sm.leitura_sensor = 0) * 100, 1) AS ociosidade_pct
+FROM sensor_medida sm
+JOIN vaga v
+    ON sm.fk_vaga = v.id_vaga
+WHERE sm.dt_hora_leitura >= DATE_SUB(NOW(), INTERVAL 720 SECOND)
+  AND sm.dt_hora_leitura <= NOW()
+GROUP BY v.fk_estacionamento, dia;
+
+CREATE VIEW vw_tempo_medio_permanencia AS
+SELECT
+    e.id_estacionamento,
+    ROUND(AVG(t.tempo_segundos) * 60, 0) AS tempo_medio_min,
+    ROUND(AVG(t.tempo_segundos) * MAX(e.tarifa), 2) AS gasto_medio
+FROM estacionamento e
+LEFT JOIN (
+    SELECT
+        v.fk_estacionamento AS id_estacionamento,
+        TIMESTAMPDIFF(
+            SECOND,
+            LAG(sm.dt_hora_leitura) OVER (
+                PARTITION BY sm.fk_vaga
+                ORDER BY sm.dt_hora_leitura, sm.id_sensor_medida
+            ),
+            sm.dt_hora_leitura
+        ) AS tempo_segundos,
+        LAG(sm.leitura_sensor) OVER (
+            PARTITION BY sm.fk_vaga
+            ORDER BY sm.dt_hora_leitura, sm.id_sensor_medida
+        ) AS leitura_anterior,
+        sm.leitura_sensor
+    FROM sensor_medida sm
+    JOIN vaga v
+        ON sm.fk_vaga = v.id_vaga
+    WHERE sm.dt_hora_leitura >= DATE_SUB(NOW(), INTERVAL 720 SECOND)
+      AND sm.dt_hora_leitura <= NOW()
+) t
+    ON t.id_estacionamento = e.id_estacionamento
+    AND t.leitura_sensor = 0
+    AND t.leitura_anterior = 1
+    AND t.tempo_segundos > 0
+GROUP BY e.id_estacionamento;
+
+-- ============================================================
+-- DASHBOARD OPERACIONAL
+-- ============================================================
+
+CREATE VIEW vw_ocupacao_atual AS
+SELECT
+    e.id_estacionamento,
+    COUNT(v.id_vaga) AS total_vagas,
+    COALESCE(SUM(sm.leitura_sensor = 1), 0) AS vagas_ocupadas,
+    COALESCE(SUM(sm.leitura_sensor = 0), 0) AS vagas_livres
+FROM estacionamento e
+LEFT JOIN vaga v
+    ON v.fk_estacionamento = e.id_estacionamento
+LEFT JOIN sensor_medida sm
+    ON sm.fk_vaga = v.id_vaga
+    AND sm.id_sensor_medida = (
+        SELECT MAX(sm2.id_sensor_medida)
+        FROM sensor_medida sm2
+        WHERE sm2.fk_vaga = v.id_vaga
+    )
+GROUP BY e.id_estacionamento;
+
+CREATE VIEW vw_ocupacao_por_horario AS
+SELECT
+    v.fk_estacionamento AS id_estacionamento,
+    FLOOR(MOD(UNIX_TIMESTAMP(sm.dt_hora_leitura), 24) / 2) * 2 AS hora,
+    ROUND(AVG(sm.leitura_sensor) * 100, 1) AS percentual_ocupacao
+FROM sensor_medida sm
+JOIN vaga v
+    ON v.id_vaga = sm.fk_vaga
+WHERE sm.dt_hora_leitura >= DATE_SUB(NOW(), INTERVAL 24 SECOND)
+  AND sm.dt_hora_leitura <= NOW()
+GROUP BY v.fk_estacionamento, hora;
+
+CREATE VIEW vw_faturamento_atual AS
+WITH relogio AS (
+    SELECT
+        CAST(
+            FLOOR(UNIX_TIMESTAMP('2026-12-03 20:19:00') / 24)
+            AS SIGNED
+        ) AS dia_base,
+        CAST(
+            FLOOR(UNIX_TIMESTAMP(NOW()) / 24)
+            AS SIGNED
+        ) AS dia_atual
+),
+calendario AS (
+    SELECT
+        dia_base,
+        TIMESTAMPADD(DAY, dia_atual - dia_base, '2026-12-03')
+            AS data_simulada
+    FROM relogio
+)
+SELECT
+    e.id_estacionamento,
+    MONTH(c.data_simulada) AS mes,
+    YEAR(c.data_simulada) AS ano,
+    COALESCE(
+        ROUND(SUM(
+            CASE
+                WHEN sm.leitura_sensor = 1 THEN e.tarifa
+                ELSE 0
+            END
+        ), 2), 0
+    ) AS faturamento_atual
+FROM calendario c
+CROSS JOIN estacionamento e
+LEFT JOIN vaga v
+    ON v.fk_estacionamento = e.id_estacionamento
+LEFT JOIN sensor_medida sm
+    ON sm.fk_vaga = v.id_vaga
+    AND sm.dt_hora_leitura >= FROM_UNIXTIME(
+        (c.dia_base + DATEDIFF(
+            DATE_FORMAT(c.data_simulada, '%Y-%m-01'),
+            '2026-12-03'
+        )) * 24
+    )
+    AND sm.dt_hora_leitura <= NOW()
+GROUP BY e.id_estacionamento, MONTH(c.data_simulada), YEAR(c.data_simulada);
+
+CREATE VIEW vw_faturamento_ultimos_7_dias AS
+SELECT
+    v.fk_estacionamento AS id_estacionamento,
+    FLOOR(UNIX_TIMESTAMP(sm.dt_hora_leitura) / 24) AS dia_simulado,
+    DATE_FORMAT(
+        TIMESTAMPADD(
+            DAY,
+            CAST(FLOOR(UNIX_TIMESTAMP(sm.dt_hora_leitura) / 24) AS SIGNED)
+            - CAST(FLOOR(UNIX_TIMESTAMP('2026-12-03 20:19:00') / 24) AS SIGNED),
+            '2026-12-03'
+        ),
+        '%d/%m'
+    ) AS data,
+    ROUND(SUM(
+        CASE
+            WHEN sm.leitura_sensor = 1 THEN e.tarifa
+            ELSE 0
+        END
+    ), 2) AS faturamento
+FROM sensor_medida sm
+JOIN vaga v
+    ON v.id_vaga = sm.fk_vaga
+JOIN estacionamento e
+    ON e.id_estacionamento = v.fk_estacionamento
+WHERE sm.dt_hora_leitura >= FROM_UNIXTIME(
+    (FLOOR(UNIX_TIMESTAMP(NOW()) / 24) - 6) * 24
+)
+  AND sm.dt_hora_leitura <= NOW()
+GROUP BY v.fk_estacionamento, dia_simulado, data;
+
+CREATE VIEW vw_meta_faturamento AS
+SELECT
+    id_estacionamento,
+    meta_faturamento,
+    percentual_meta
+FROM estacionamento;
